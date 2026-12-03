@@ -1,8 +1,5 @@
 <template>
   <div class="page">
-    <text class="title">Настройки</text>
-
-    <text class="section">Цвет песка (10)</text>
     <div class="palette">
       <div
         class="swatch {{selectedColor === item.hex ? 'swatch-active' : ''}}"
@@ -12,16 +9,13 @@
       ></div>
     </div>
 
-    <text class="section">Поведение</text>
     <div class="toggle-btn" onclick="toggleVibro">
       <text class="toggle-txt">Вибрация: {{vibroEnabled ? 'ВКЛ' : 'ВЫКЛ'}}</text>
     </div>
 
     <div class="toggle-btn" onclick="toggleKeepOn">
-      <text class="toggle-txt">Не гасить экран: {{keepOn ? 'ВКЛ' : 'ВЫКЛ'}}</text>
+      <text class="toggle-txt">Экран: {{keepOn ? 'ВКЛ' : 'АВТО'}}</text>
     </div>
-
-    <text class="hint">На экране часов: тап — показать время, удержание — пауза / повтор</text>
 
     <div class="back-btn" onclick="goBack">
       <text class="back-txt">Готово</text>
@@ -35,34 +29,23 @@
     flex-direction: column;
     align-items: center;
     background-color: #000000;
-    padding-top: 32px;
+    padding-top: 44px;
     padding-bottom: 44px;
-    padding-left: 10px;
-    padding-right: 10px;
-  }
-  .title {
-    font-size: 22px;
-    font-weight: bold;
-    color: #ffffff;
-    margin-bottom: 12px;
-  }
-  .section {
-    font-size: 16px;
-    color: #9e9e9e;
-    margin-top: 10px;
-    margin-bottom: 8px;
+    padding-left: 12px;
+    padding-right: 12px;
   }
   .palette {
-    width: 192px;
+    width: 188px;
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: space-between;
+    margin-bottom: 18px;
   }
   .swatch {
-    width: 32px;
-    height: 32px;
-    border-radius: 16px;
-    margin-bottom: 8px;
+    width: 30px;
+    height: 30px;
+    border-radius: 15px;
+    margin-bottom: 10px;
     border-width: 2px;
     border-color: #000000;
   }
@@ -71,10 +54,10 @@
     border-color: #ffffff;
   }
   .toggle-btn {
-    width: 192px;
+    width: 188px;
     height: 46px;
-    background-color: #1c1c1e;
-    border-radius: 14px;
+    background-color: #161618;
+    border-radius: 23px;
     justify-content: center;
     align-items: center;
     margin-bottom: 10px;
@@ -82,26 +65,18 @@
   .toggle-txt {
     font-size: 16px;
     color: #ffffff;
-    font-weight: bold;
-  }
-  .hint {
-    width: 186px;
-    font-size: 13px;
-    color: #8e8e93;
-    text-align: center;
-    margin-top: 6px;
-    margin-bottom: 14px;
   }
   .back-btn {
-    width: 192px;
+    width: 188px;
     height: 46px;
     background-color: #2c2c2e;
     border-radius: 23px;
     justify-content: center;
     align-items: center;
+    margin-top: 8px;
   }
   .back-txt {
-    font-size: 18px;
+    font-size: 17px;
     color: #ffffff;
     font-weight: bold;
   }
@@ -118,16 +93,16 @@ export default {
     vibroEnabled: true,
     keepOn: true,
     colors: [
-      { name: 'Золотой', hex: '#FFB300' },
-      { name: 'Янтарный', hex: '#FF6D00' },
-      { name: 'Коралловый', hex: '#FF5252' },
-      { name: 'Рубиновый', hex: '#E040FB' },
-      { name: 'Сиреневый', hex: '#7C4DFF' },
-      { name: 'Небесный', hex: '#40C4FF' },
-      { name: 'Бирюзовый', hex: '#1DE9B6' },
-      { name: 'Изумрудный', hex: '#00E676' },
-      { name: 'Лаймовый', hex: '#C6FF00' },
-      { name: 'Лунный', hex: '#ECEFF1' }
+      { hex: '#FFB300' },
+      { hex: '#FF6D00' },
+      { hex: '#FF5252' },
+      { hex: '#E040FB' },
+      { hex: '#7C4DFF' },
+      { hex: '#40C4FF' },
+      { hex: '#1DE9B6' },
+      { hex: '#00E676' },
+      { hex: '#C6FF00' },
+      { hex: '#ECEFF1' }
     ]
   },
   onInit() {
