@@ -1,0 +1,182 @@
+<template>
+  <div class="page">
+    <text class="title">Настройки</text>
+
+    <text class="section">Цвет песка (10)</text>
+    <div class="palette">
+      <div
+        class="swatch {{selectedColor === item.hex ? 'swatch-active' : ''}}"
+        for="{{(idx, item) in colors}}"
+        style="background-color: {{item.hex}};"
+        onclick="pickColor(item.hex)"
+      ></div>
+    </div>
+
+    <text class="section">Поведение</text>
+    <div class="toggle-btn" onclick="toggleVibro">
+      <text class="toggle-txt">Вибрация: {{vibroEnabled ? 'ВКЛ' : 'ВЫКЛ'}}</text>
+    </div>
+
+    <div class="toggle-btn" onclick="toggleKeepOn">
+      <text class="toggle-txt">Не гасить экран: {{keepOn ? 'ВКЛ' : 'ВЫКЛ'}}</text>
+    </div>
+
+    <text class="hint">На экране часов: тап — показать время, удержание — пауза / повтор</text>
+
+    <div class="back-btn" onclick="goBack">
+      <text class="back-txt">Готово</text>
+    </div>
+  </div>
+</template>
+
+<style>
+  .page {
+    width: 212px;
+    flex-direction: column;
+    align-items: center;
+    background-color: #000000;
+    padding-top: 32px;
+    padding-bottom: 44px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .title {
+    font-size: 22px;
+    font-weight: bold;
+    color: #ffffff;
+    margin-bottom: 12px;
+  }
+  .section {
+    font-size: 16px;
+    color: #9e9e9e;
+    margin-top: 10px;
+    margin-bottom: 8px;
+  }
+  .palette {
+    width: 192px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .swatch {
+    width: 32px;
+    height: 32px;
+    border-radius: 16px;
+    margin-bottom: 8px;
+    border-width: 2px;
+    border-color: #000000;
+  }
+  .swatch-active {
+    border-width: 3px;
+    border-color: #ffffff;
+  }
+  .toggle-btn {
+    width: 192px;
+    height: 46px;
+    background-color: #1c1c1e;
+    border-radius: 14px;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .toggle-txt {
+    font-size: 16px;
+    color: #ffffff;
+    font-weight: bold;
+  }
+  .hint {
+    width: 186px;
+    font-size: 13px;
+    color: #8e8e93;
+    text-align: center;
+    margin-top: 6px;
+    margin-bottom: 14px;
+  }
+  .back-btn {
+    width: 192px;
+    height: 46px;
+    background-color: #2c2c2e;
+    border-radius: 23px;
+    justify-content: center;
+    align-items: center;
+  }
+  .back-txt {
+    font-size: 18px;
+    color: #ffffff;
+    font-weight: bold;
+  }
+</style>
+
+<script>
+import router from '@system.router'
+import storage from '@system.storage'
+import vibrator from '@system.vibrator'
+
+export default {
+  private: {
+    selectedColor: '#FFB300',
+    vibroEnabled: true,
+    keepOn: true,
+    colors: [
+      { name: 'Золотой', hex: '#FFB300' },
+      { name: 'Янтарный', hex: '#FF6D00' },
+      { name: 'Коралловый', hex: '#FF5252' },
+      { name: 'Рубиновый', hex: '#E040FB' },
+      { name: 'Сиреневый', hex: '#7C4DFF' },
+      { name: 'Небесный', hex: '#40C4FF' },
+      { name: 'Бирюзовый', hex: '#1DE9B6' },
+      { name: 'Изумрудный', hex: '#00E676' },
+      { name: 'Лаймовый', hex: '#C6FF00' },
+      { name: 'Лунный', hex: '#ECEFF1' }
+    ]
+  },
+  onInit() {
+    storage.get({
+      key: 'sand_color',
+      default: '#FFB300',
+      success: (val) => {
+        if (val) this.selectedColor = val
+      }
+    })
+    storage.get({
+      key: 'vibro_enabled',
+      default: '1',
+      success: (val) => {
+        this.vibroEnabled = val !== '0'
+      }
+    })
+    storage.get({
+      key: 'keep_on',
+      default: '1',
+      success: (val) => {
+        this.keepOn = val !== '0'
+      }
+    })
+  },
+  buzz() {
+    if (!this.vibroEnabled) return
+    try {
+      vibrator.vibrate({ mode: 'short' })
+    } catch (e) {}
+  },
+  pickColor(hex) {
+    this.selectedColor = hex
+    storage.set({ key: 'sand_color', value: hex })
+    this.buzz()
+  },
+  toggleVibro() {
+    this.vibroEnabled = !this.vibroEnabled
+    storage.set({ key: 'vibro_enabled', value: this.vibroEnabled ? '1' : '0' })
+    this.buzz()
+  },
+  toggleKeepOn() {
+    this.keepOn = !this.keepOn
+    storage.set({ key: 'keep_on', value: this.keepOn ? '1' : '0' })
+    this.buzz()
+  },
+  goBack() {
+    this.buzz()
+    router.back()
+  }
+}
+</script>
