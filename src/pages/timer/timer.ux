@@ -1,0 +1,331 @@
+<template>
+  <div class="page" onclick="revealTime" onlongpress="togglePause">
+    <div class="glass-wrap">
+      <div class="bulb-top">
+        <div class="sand-top" style="height: {{topHeight}}px; background-color: {{sandColor}};"></div>
+      </div>
+
+      <div class="neck-wrap">
+        <div class="neck-glass">
+          <div class="stream" if="{{isRunning && !isPausedByHide && remainingMs > 0}}" style="background-color: {{sandColor}};"></div>
+        </div>
+      </div>
+
+      <div class="bulb-bottom">
+        <div class="stream-low" if="{{isRunning && !isPausedByHide && remainingMs > 0}}" style="background-color: {{sandColor}};"></div>
+        <div class="sand-bottom" style="height: {{bottomHeight}}px; background-color: {{sandColor}};"></div>
+      </div>
+
+      <div class="time-overlay" if="{{showDigits}}">
+        <text class="time-text">{{formattedTime}}</text>
+        <text class="status-text">{{statusHint}}</text>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style>
+  .page {
+    width: 212px;
+    height: 520px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background-color: #000000;
+  }
+  .glass-wrap {
+    width: 184px;
+    height: 416px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .bulb-top {
+    width: 172px;
+    height: 192px;
+    border-width: 4px;
+    border-color: #55555a;
+    border-top-left-radius: 28px;
+    border-top-right-radius: 28px;
+    border-bottom-left-radius: 86px;
+    border-bottom-right-radius: 86px;
+    background-color: #0b0b0d;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    overflow: hidden;
+  }
+  .sand-top {
+    width: 172px;
+  }
+  .neck-wrap {
+    width: 172px;
+    height: 16px;
+    justify-content: center;
+    align-items: center;
+  }
+  .neck-glass {
+    width: 24px;
+    height: 16px;
+    border-left-width: 4px;
+    border-right-width: 4px;
+    border-color: #55555a;
+    background-color: #0b0b0d;
+    justify-content: center;
+    align-items: center;
+  }
+  .stream {
+    width: 4px;
+    height: 16px;
+  }
+  .bulb-bottom {
+    width: 172px;
+    height: 192px;
+    border-width: 4px;
+    border-color: #55555a;
+    border-top-left-radius: 86px;
+    border-top-right-radius: 86px;
+    border-bottom-left-radius: 28px;
+    border-bottom-right-radius: 28px;
+    background-color: #0b0b0d;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    overflow: hidden;
+    position: relative;
+  }
+  .stream-low {
+    width: 4px;
+    height: 184px;
+    position: absolute;
+    top: 0px;
+    left: 80px;
+  }
+  .sand-bottom {
+    width: 172px;
+  }
+  .time-overlay {
+    width: 184px;
+    height: 112px;
+    position: absolute;
+    top: 152px;
+    left: 0px;
+    background-color: rgba(0, 0, 0, 0.85);
+    border-radius: 18px;
+    border-width: 2px;
+    border-color: #3a3a3c;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+  .time-text {
+    font-size: 32px;
+    font-weight: bold;
+    color: #ffffff;
+  }
+  .status-text {
+    font-size: 13px;
+    color: #aeaeb2;
+    margin-top: 4px;
+  }
+</style>
+
+<script>
+import vibrator from '@system.vibrator'
+import brightness from '@system.brightness'
+import storage from '@system.storage'
+
+export default {
+  protected: {
+    totalSec: '300'
+  },
+  private: {
+    sandColor: '#FFB300',
+    vibroEnabled: true,
+    keepOn: true,
+    totalMs: 300000,
+    remainingMs: 300000,
+    lastTickTime: 0,
+    isRunning: true,
+    isPausedByHide: false,
+    isFinished: false,
+    showDigits: false,
+    topHeight: 184,
+    bottomHeight: 0,
+    formattedTime: '05:00',
+    statusHint: '',
+    tickTimer: null,
+    hideTimer: null
+  },
+  onInit() {
+    const sec = parseInt(this.totalSec, 10) || 300
+    this.totalMs = sec * 1000
+    this.remainingMs = this.totalMs
+    this.lastTickTime = Date.now()
+    this.loadSettingsAndStart()
+  },
+  onShow() {
+    this.isPausedByHide = false
+    this.lastTickTime = Date.now()
+    if (this.keepOn) {
+      this.applyKeepScreen(true)
+    }
+    if (this.isRunning && !this.isFinished && !this.tickTimer) {
+      this.startLoop()
+    }
+  },
+  onHide() {
+    this.isPausedByHide = true
+    if (this.tickTimer) {
+      clearInterval(this.tickTimer)
+      this.tickTimer = null
+    }
+    this.applyKeepScreen(false)
+  },
+  onDestroy() {
+    if (this.tickTimer) clearInterval(this.tickTimer)
+    if (this.hideTimer) clearTimeout(this.hideTimer)
+    this.applyKeepScreen(false)
+  },
+  loadSettingsAndStart() {
+    storage.get({
+      key: 'sand_color',
+      default: '#FFB300',
+      success: (val) => {
+        if (val) this.sandColor = val
+      }
+    })
+    storage.get({
+      key: 'vibro_enabled',
+      default: '1',
+      success: (val) => {
+        this.vibroEnabled = val !== '0'
+      }
+    })
+    storage.get({
+      key: 'keep_on',
+      default: '1',
+      success: (val) => {
+        this.keepOn = val !== '0'
+        this.applyKeepScreen(this.keepOn)
+      }
+    })
+    this.updateVisuals()
+    this.startLoop()
+  },
+  applyKeepScreen(state) {
+    try {
+      brightness.setKeepScreenOn({ keepScreenOn: state })
+    } catch (e) {}
+  },
+  startLoop() {
+    if (this.tickTimer) clearInterval(this.tickTimer)
+    this.lastTickTime = Date.now()
+    this.tickTimer = setInterval(() => {
+      if (!this.isRunning || this.isPausedByHide || this.isFinished) {
+        this.lastTickTime = Date.now()
+        return
+      }
+      const now = Date.now()
+      const delta = now - this.lastTickTime
+      this.lastTickTime = now
+
+      const left = this.remainingMs - delta
+      if (left <= 0) {
+        this.remainingMs = 0
+        this.isRunning = false
+        this.isFinished = true
+        this.showDigits = true
+        this.updateVisuals()
+        clearInterval(this.tickTimer)
+        this.tickTimer = null
+        this.finishBuzz()
+      } else {
+        this.remainingMs = left
+        this.updateVisuals()
+      }
+    }, 250)
+  },
+  updateVisuals() {
+    const ratio = this.totalMs > 0 ? this.remainingMs / this.totalMs : 0
+    const maxSand = 184
+    this.topHeight = Math.round(maxSand * ratio)
+    this.bottomHeight = Math.round(maxSand * (1 - ratio))
+
+    const totalSeconds = Math.ceil(this.remainingMs / 1000)
+    const h = Math.floor(totalSeconds / 3600)
+    const m = Math.floor((totalSeconds % 3600) / 60)
+    const s = totalSeconds % 60
+    if (h > 0) {
+      this.formattedTime = this.pad(h) + ':' + this.pad(m) + ':' + this.pad(s)
+    } else {
+      this.formattedTime = this.pad(m) + ':' + this.pad(s)
+    }
+
+    if (this.isFinished) {
+      this.statusHint = 'Удерживайте для повтора'
+    } else if (!this.isRunning) {
+      this.statusHint = 'Пауза (удерж. — старт)'
+    } else {
+      this.statusHint = 'Нажмите, чтобы скрыть'
+    }
+  },
+  pad(n) {
+    return n < 10 ? '0' + n : '' + n
+  },
+  revealTime() {
+    if (this.isFinished) return
+    if (this.showDigits) {
+      this.showDigits = false
+      if (this.hideTimer) clearTimeout(this.hideTimer)
+      return
+    }
+    this.updateVisuals()
+    this.showDigits = true
+    this.shortBuzz()
+    if (this.hideTimer) clearTimeout(this.hideTimer)
+    this.hideTimer = setTimeout(() => {
+      this.showDigits = false
+    }, 3000)
+  },
+  togglePause() {
+    this.shortBuzz()
+    if (this.isFinished) {
+      this.remainingMs = this.totalMs
+      this.lastTickTime = Date.now()
+      this.isFinished = false
+      this.isRunning = true
+      this.showDigits = false
+      this.updateVisuals()
+      this.startLoop()
+      return
+    }
+    if (this.isRunning) {
+      this.isRunning = false
+      this.updateVisuals()
+      this.showDigits = true
+      if (this.hideTimer) clearTimeout(this.hideTimer)
+    } else {
+      this.lastTickTime = Date.now()
+      this.isRunning = true
+      this.showDigits = false
+    }
+  },
+  shortBuzz() {
+    if (!this.vibroEnabled) return
+    try {
+      vibrator.vibrate({ mode: 'short' })
+    } catch (e) {}
+  },
+  finishBuzz() {
+    if (!this.vibroEnabled) return
+    try {
+      vibrator.vibrate({ mode: 'long' })
+      setTimeout(() => {
+        try { vibrator.vibrate({ mode: 'long' }) } catch (e) {}
+      }, 700)
+    } catch (e) {}
+  }
+}
+</script>
