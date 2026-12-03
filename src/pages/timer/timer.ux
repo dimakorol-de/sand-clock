@@ -1,24 +1,18 @@
 <template>
-  <div class="page" onclick="revealTime" onlongpress="togglePause">
-    <div class="glass-wrap">
-      <div class="bulb-top">
-        <div class="sand-top" style="height: {{topHeight}}px; background-color: {{sandColor}};"></div>
-      </div>
+  <div class="page" ontouchstart="onTouchStart" ontouchend="onTouchEnd" ontouchcancel="onTouchEnd">
+    <canvas id="hourglassCanvas" class="canvas"></canvas>
 
-      <div class="neck-wrap">
-        <div class="neck-glass">
-          <div class="stream" if="{{isRunning && !isPausedByHide && remainingMs > 0}}" style="background-color: {{sandColor}};"></div>
-        </div>
-      </div>
+    <!-- Чистые цифры по тапу или на паузе -->
+    <div class="time-overlay" if="{{showDigits && !isHolding}}">
+      <text class="time-text">{{formattedTime}}</text>
+      <text class="status-text" if="{{statusHint !== ''}}">{{statusHint}}</text>
+    </div>
 
-      <div class="bulb-bottom">
-        <div class="stream-low" if="{{isRunning && !isPausedByHide && remainingMs > 0}}" style="background-color: {{sandColor}};"></div>
-        <div class="sand-bottom" style="height: {{bottomHeight}}px; background-color: {{sandColor}};"></div>
-      </div>
-
-      <div class="time-overlay" if="{{showDigits}}">
-        <text class="time-text">{{formattedTime}}</text>
-        <text class="status-text">{{statusHint}}</text>
+    <!-- Минималистичная полоска прогресса при зажатии -->
+    <div class="hold-overlay" if="{{isHolding}}">
+      <text class="hold-title">{{holdActionText}}</text>
+      <div class="hold-bar-bg">
+        <div class="hold-bar-fill" style="width: {{holdBarWidth}}px; background-color: {{sandColor}};"></div>
       </div>
     </div>
   </div>
@@ -32,102 +26,63 @@
     align-items: center;
     justify-content: center;
     background-color: #000000;
-  }
-  .glass-wrap {
-    width: 184px;
-    height: 416px;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
     position: relative;
   }
-  .bulb-top {
-    width: 172px;
-    height: 192px;
-    border-width: 4px;
-    border-color: #55555a;
-    border-top-left-radius: 28px;
-    border-top-right-radius: 28px;
-    border-bottom-left-radius: 86px;
-    border-bottom-right-radius: 86px;
-    background-color: #0b0b0d;
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: center;
-    overflow: hidden;
-  }
-  .sand-top {
-    width: 172px;
-  }
-  .neck-wrap {
-    width: 172px;
-    height: 16px;
-    justify-content: center;
-    align-items: center;
-  }
-  .neck-glass {
-    width: 24px;
-    height: 16px;
-    border-left-width: 4px;
-    border-right-width: 4px;
-    border-color: #55555a;
-    background-color: #0b0b0d;
-    justify-content: center;
-    align-items: center;
-  }
-  .stream {
-    width: 4px;
-    height: 16px;
-  }
-  .bulb-bottom {
-    width: 172px;
-    height: 192px;
-    border-width: 4px;
-    border-color: #55555a;
-    border-top-left-radius: 86px;
-    border-top-right-radius: 86px;
-    border-bottom-left-radius: 28px;
-    border-bottom-right-radius: 28px;
-    background-color: #0b0b0d;
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: center;
-    overflow: hidden;
-    position: relative;
-  }
-  .stream-low {
-    width: 4px;
-    height: 184px;
-    position: absolute;
-    top: 0px;
-    left: 80px;
-  }
-  .sand-bottom {
-    width: 172px;
+  .canvas {
+    width: 212px;
+    height: 520px;
   }
   .time-overlay {
-    width: 184px;
-    height: 112px;
+    width: 176px;
+    height: 84px;
     position: absolute;
-    top: 152px;
-    left: 0px;
-    background-color: rgba(0, 0, 0, 0.85);
-    border-radius: 18px;
-    border-width: 2px;
-    border-color: #3a3a3c;
+    top: 218px;
+    left: 18px;
+    background-color: rgba(0, 0, 0, 0.78);
+    border-radius: 20px;
     flex-direction: column;
     justify-content: center;
     align-items: center;
   }
   .time-text {
-    font-size: 32px;
+    font-size: 34px;
     font-weight: bold;
     color: #ffffff;
   }
   .status-text {
     font-size: 13px;
     color: #aeaeb2;
-    margin-top: 4px;
+    margin-top: 2px;
+  }
+  .hold-overlay {
+    width: 176px;
+    height: 84px;
+    position: absolute;
+    top: 218px;
+    left: 18px;
+    background-color: rgba(0, 0, 0, 0.85);
+    border-radius: 20px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+  .hold-title {
+    font-size: 18px;
+    font-weight: bold;
+    color: #ffffff;
+    margin-bottom: 10px;
+  }
+  .hold-bar-bg {
+    width: 132px;
+    height: 8px;
+    background-color: #2c2c2e;
+    border-radius: 4px;
+    flex-direction: row;
+    justify-content: flex-start;
+  }
+  .hold-bar-fill {
+    height: 8px;
+    border-radius: 4px;
   }
 </style>
 
@@ -151,19 +106,33 @@ export default {
     isPausedByHide: false,
     isFinished: false,
     showDigits: false,
-    topHeight: 184,
-    bottomHeight: 0,
     formattedTime: '05:00',
     statusHint: '',
     tickTimer: null,
-    hideTimer: null
+    hideTimer: null,
+    isHolding: false,
+    holdStartTime: 0,
+    holdTimer: null,
+    holdBarWidth: 0,
+    holdActionText: 'Пауза',
+    holdCompleted: false,
+    ctx: null,
+    animPhase: 0
   },
   onInit() {
     const sec = parseInt(this.totalSec, 10) || 300
     this.totalMs = sec * 1000
     this.remainingMs = this.totalMs
     this.lastTickTime = Date.now()
-    this.loadSettingsAndStart()
+    this.loadSettings()
+  },
+  onReady() {
+    const canvas = this.$element('hourglassCanvas')
+    if (canvas) {
+      this.ctx = canvas.getContext('2d')
+    }
+    this.updateVisuals()
+    this.startLoop()
   },
   onShow() {
     this.isPausedByHide = false
@@ -177,6 +146,7 @@ export default {
   },
   onHide() {
     this.isPausedByHide = true
+    this.cancelHold()
     if (this.tickTimer) {
       clearInterval(this.tickTimer)
       this.tickTimer = null
@@ -184,16 +154,20 @@ export default {
     this.applyKeepScreen(false)
   },
   onDestroy() {
+    this.cancelHold()
     if (this.tickTimer) clearInterval(this.tickTimer)
     if (this.hideTimer) clearTimeout(this.hideTimer)
     this.applyKeepScreen(false)
   },
-  loadSettingsAndStart() {
+  loadSettings() {
     storage.get({
       key: 'sand_color',
       default: '#FFB300',
       success: (val) => {
-        if (val) this.sandColor = val
+        if (val) {
+          this.sandColor = val
+          this.drawHourglass()
+        }
       }
     })
     storage.get({
@@ -211,8 +185,6 @@ export default {
         this.applyKeepScreen(this.keepOn)
       }
     })
-    this.updateVisuals()
-    this.startLoop()
   },
   applyKeepScreen(state) {
     try {
@@ -230,6 +202,7 @@ export default {
       const now = Date.now()
       const delta = now - this.lastTickTime
       this.lastTickTime = now
+      this.animPhase = (this.animPhase + 1) % 8
 
       const left = this.remainingMs - delta
       if (left <= 0) {
@@ -245,13 +218,10 @@ export default {
         this.remainingMs = left
         this.updateVisuals()
       }
-    }, 250)
+    }, 120)
   },
   updateVisuals() {
-    const ratio = this.totalMs > 0 ? this.remainingMs / this.totalMs : 0
-    const maxSand = 184
-    this.topHeight = Math.round(maxSand * ratio)
-    this.bottomHeight = Math.round(maxSand * (1 - ratio))
+    this.drawHourglass()
 
     const totalSeconds = Math.ceil(this.remainingMs / 1000)
     const h = Math.floor(totalSeconds / 3600)
@@ -264,68 +234,209 @@ export default {
     }
 
     if (this.isFinished) {
-      this.statusHint = 'Удерживайте для повтора'
+      this.statusHint = 'Готово'
     } else if (!this.isRunning) {
-      this.statusHint = 'Пауза (удерж. — старт)'
+      this.statusHint = 'Пауза'
     } else {
-      this.statusHint = 'Нажмите, чтобы скрыть'
+      this.statusHint = ''
     }
+  },
+  getBulbHalfWidth(dy) {
+    const absY = Math.abs(dy)
+    if (absY >= 176) return 76
+    const t = absY / 176
+    const curve = t * t * (3 - 2 * t)
+    return 5 + 71 * curve
+  },
+  traceGlassPath(ctx, cx, cy) {
+    const halfH = 176
+    const step = 4
+    ctx.beginPath()
+    ctx.moveTo(cx - 56, cy - halfH)
+    ctx.quadraticCurveTo(cx, cy - halfH - 8, cx + 56, cy - halfH)
+    ctx.quadraticCurveTo(cx + 76, cy - halfH, cx + 76, cy - halfH + 20)
+
+    for (let y = -halfH + 20; y <= halfH - 20; y += step) {
+      ctx.lineTo(cx + this.getBulbHalfWidth(y), cy + y)
+    }
+
+    ctx.quadraticCurveTo(cx + 76, cy + halfH, cx + 56, cy + halfH)
+    ctx.quadraticCurveTo(cx, cy + halfH + 8, cx - 56, cy + halfH)
+    ctx.quadraticCurveTo(cx - 76, cy + halfH, cx - 76, cy + halfH - 20)
+
+    for (let y = halfH - 20; y >= -halfH + 20; y -= step) {
+      ctx.lineTo(cx - this.getBulbHalfWidth(y), cy + y)
+    }
+
+    ctx.quadraticCurveTo(cx - 76, cy - halfH, cx - 56, cy - halfH)
+    ctx.closePath()
+  },
+  drawHourglass() {
+    if (!this.ctx) return
+    const ctx = this.ctx
+    const cx = 106
+    const cy = 260
+    const halfH = 176
+
+    ctx.fillStyle = '#000000'
+    ctx.fillRect(0, 0, 212, 520)
+
+    const ratio = this.totalMs > 0 ? Math.max(0, Math.min(1, this.remainingMs / this.totalMs)) : 0
+
+    ctx.save()
+    this.traceGlassPath(ctx, cx, cy)
+    ctx.clip()
+
+    ctx.fillStyle = this.sandColor
+
+    if (ratio > 0.002) {
+      const topFillH = 156 * Math.pow(ratio, 0.62)
+      const topSurfaceY = cy - topFillH
+      const funnelDepth = Math.min(14, topFillH * 0.32)
+
+      ctx.beginPath()
+      ctx.moveTo(cx - 82, topSurfaceY)
+      ctx.quadraticCurveTo(cx, topSurfaceY + funnelDepth, cx + 82, topSurfaceY)
+      ctx.lineTo(cx + 82, cy + 2)
+      ctx.lineTo(cx - 82, cy + 2)
+      ctx.closePath()
+      ctx.fill()
+    }
+
+    const doneRatio = 1 - ratio
+    if (doneRatio > 0.002) {
+      const bottomBaseH = 158 * Math.pow(doneRatio, 0.78)
+      const bottomBaseY = cy + halfH - bottomBaseH
+      const moundHeight = ratio > 0.02 ? Math.min(24, bottomBaseH * 0.42 + 6) : 3
+
+      ctx.beginPath()
+      ctx.moveTo(cx - 82, bottomBaseY)
+      ctx.quadraticCurveTo(cx, bottomBaseY - moundHeight, cx + 82, bottomBaseY)
+      ctx.lineTo(cx + 82, cy + halfH + 10)
+      ctx.lineTo(cx - 82, cy + halfH + 10)
+      ctx.closePath()
+      ctx.fill()
+    }
+
+    if (this.isRunning && !this.isPausedByHide && this.remainingMs > 0) {
+      ctx.fillRect(cx - 1, cy - 2, 2.5, halfH + 4)
+    }
+
+    ctx.restore()
+
+    this.traceGlassPath(ctx, cx, cy)
+    ctx.lineWidth = 2.5
+    ctx.strokeStyle = '#6e6e73'
+    ctx.stroke()
+
+    ctx.beginPath()
+    ctx.moveTo(cx - 60, cy - 150)
+    ctx.quadraticCurveTo(cx - 52, cy - 75, cx - 12, cy - 14)
+    ctx.moveTo(cx - 12, cy + 14)
+    ctx.quadraticCurveTo(cx - 52, cy + 75, cx - 60, cy + 150)
+    ctx.lineWidth = 1.5
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)'
+    ctx.stroke()
   },
   pad(n) {
     return n < 10 ? '0' + n : '' + n
   },
-  revealTime() {
-    if (this.isFinished) return
-    if (this.showDigits) {
-      this.showDigits = false
-      if (this.hideTimer) clearTimeout(this.hideTimer)
-      return
-    }
-    this.updateVisuals()
-    this.showDigits = true
-    this.shortBuzz()
-    if (this.hideTimer) clearTimeout(this.hideTimer)
-    this.hideTimer = setTimeout(() => {
-      this.showDigits = false
-    }, 3000)
-  },
-  togglePause() {
-    this.shortBuzz()
+  onTouchStart() {
+    this.holdCompleted = false
+    this.holdStartTime = Date.now()
+    this.holdBarWidth = 0
+
     if (this.isFinished) {
-      this.remainingMs = this.totalMs
-      this.lastTickTime = Date.now()
-      this.isFinished = false
-      this.isRunning = true
-      this.showDigits = false
-      this.updateVisuals()
-      this.startLoop()
-      return
-    }
-    if (this.isRunning) {
-      this.isRunning = false
-      this.updateVisuals()
-      this.showDigits = true
-      if (this.hideTimer) clearTimeout(this.hideTimer)
+      this.holdActionText = 'Повтор'
+    } else if (this.isRunning) {
+      this.holdActionText = 'Пауза'
     } else {
-      this.lastTickTime = Date.now()
-      this.isRunning = true
-      this.showDigits = false
+      this.holdActionText = 'Старт'
+    }
+
+    if (this.holdTimer) clearInterval(this.holdTimer)
+    const holdDuration = 650
+
+    this.holdTimer = setInterval(() => {
+      const elapsed = Date.now() - this.holdStartTime
+      if (elapsed > 120) {
+        this.isHolding = true
+        const progress = Math.min(1, (elapsed - 120) / (holdDuration - 120))
+        this.holdBarWidth = Math.round(132 * progress)
+      }
+      if (elapsed >= holdDuration) {
+        this.holdCompleted = true
+        this.cancelHold()
+        this.togglePause()
+      }
+    }, 40)
+  },
+  onTouchEnd() {
+    const elapsed = Date.now() - this.holdStartTime
+    this.cancelHold()
+    if (!this.holdCompleted && elapsed < 300) {
+      this.revealTime()
     }
   },
-  shortBuzz() {
-    if (!this.vibroEnabled) return
-    try {
-      vibrator.vibrate({ mode: 'short' })
-    } catch (e) {}
-  },
-  finishBuzz() {
-    if (!this.vibroEnabled) return
-    try {
-      vibrator.vibrate({ mode: 'long' })
-      setTimeout(() => {
-        try { vibrator.vibrate({ mode: 'long' }) } catch (e) {}
-      }, 700)
-    } catch (e) {}
-  }
+  cancelHold() {
+    if (this.holdTimer) {
+      clearInterval(this.holdTimer)
+      this.holdTimer = null
+    }
+    this.isHolding = falsethis.holdBarWidth = 0
+},
+revealTime() {
+if (this.isFinished) return
+if (this.showDigits) {
+this.showDigits = false
+if (this.hideTimer) clearTimeout(this.hideTimer)
+return
 }
-</script>
+this.updateVisuals()
+this.showDigits = true
+this.shortBuzz()
+if (this.hideTimer) clearTimeout(this.hideTimer)
+this.hideTimer = setTimeout(() => {
+this.showDigits = false
+}, 3000)
+},
+togglePause() {
+this.shortBuzz()
+if (this.isFinished) {
+this.remainingMs = this.totalMs
+this.lastTickTime = Date.now()
+this.isFinished = false
+this.isRunning = true
+this.showDigits = false
+this.updateVisuals()
+this.startLoop()
+return
+}
+if (this.isRunning) {
+this.isRunning = false
+this.updateVisuals()
+this.showDigits = true
+if (this.hideTimer) clearTimeout(this.hideTimer)
+} else {
+this.lastTickTime = Date.now()
+this.isRunning = true
+this.showDigits = false
+this.drawHourglass()
+}
+},
+shortBuzz() {
+if (!this.vibroEnabled) return
+try {
+vibrator.vibrate({ mode: 'short' })
+} catch (e) {}
+},
+finishBuzz() {
+if (!this.vibroEnabled) return
+try {
+vibrator.vibrate({ mode: 'long' })
+setTimeout(() => {
+try { vibrator.vibrate({ mode: 'long' }) } catch (e) {}
+}, 700)
+} catch (e) {}
+}
+}
