@@ -9,14 +9,14 @@
     <div class="divider-row">
       <div class="divider-wall"></div>
       <div class="divider-hole">
-        <div class="stream-hole" if="{{isRunning && !isPausedByHide && remainingMs > 0}}" style="background-color: {{sandColor}};"></div>
+        <div class="stream-hole" if="{{isRunning && remainingMs > 0}}" style="background-color: {{sandColor}};"></div>
       </div>
       <div class="divider-wall"></div>
     </div>
 
     <!-- Нижняя половина экрана с песком -->
     <div class="half-bottom">
-      <div class="stream-fall" if="{{isRunning && !isPausedByHide && remainingMs > 0}}" style="background-color: {{sandColor}};"></div>
+      <div class="stream-fall" if="{{isRunning && remainingMs > 0}}" style="background-color: {{sandColor}};"></div>
       <div class="sand-bottom" style="height: {{bottomHeight}}px; background-color: {{sandColor}};"></div>
     </div>
 
@@ -170,9 +170,8 @@ export default {
     keepOn: true,
     totalMs: 300000,
     remainingMs: 300000,
-    lastTickTime: 0,
+    endTimestamp: 0,
     isRunning: true,
-    isPausedByHide: false,
     isFinished: false,
     showDigits: false,
     topHeight: 256,
@@ -192,26 +191,22 @@ export default {
     const sec = parseInt(this.totalSec, 10) || 300
     this.totalMs = sec * 1000
     this.remainingMs = this.totalMs
-    this.lastTickTime = Date.now()
+    this.endTimestamp = Date.now() + this.remainingMs
     this.loadSettingsAndStart()
   },
   onShow() {
-    this.isPausedByHide = false
-    this.lastTickTime = Date.now()
     if (this.keepOn) {
       this.applyKeepScreen(true)
     }
-    if (this.isRunning && !this.isFinished && !this.tickTimer) {
-      this.startLoop()
+    if (this.isRunning && !this.isFinished) {
+      this.syncTime()
+      if (!this.isFinished && !this.tickTimer) {
+        this.startLoop()
+      }
     }
   },
   onHide() {
-    this.isPausedByHide = true
     this.cancelHold()
-    if (this.tickTimer) {
-      clearInterval(this.tickTimer)
-      this.tickTimer = null
-    }
     this.applyKeepScreen(false)
   },
   onDestroy() {
@@ -251,32 +246,29 @@ export default {
       brightness.setKeepScreenOn({ keepScreenOn: state })
     } catch (e) {}
   },
-  startLoop() {
-    if (this.tickTimer) clearInterval(this.tickTimer)
-    this.lastTickTime = Date.now()
-    this.tickTimer = setInterval(() => {
-      if (!this.isRunning || this.isPausedByHide || this.isFinished) {
-        this.lastTickTime = Date.now()
-        return
-      }
-      const now = Date.now()
-      const delta = now - this.lastTickTime
-      this.lastTickTime = now
-
-      const left = this.remainingMs - delta
-      if (left <= 0) {
-        this.remainingMs = 0
-        this.isRunning = false
-        this.isFinished = true
-        this.showDigits = true
-        this.updateVisuals()
+  syncTime() {
+    if (!this.isRunning || this.isFinished) return
+    const left = this.endTimestamp - Date.now()
+    if (left <= 0) {
+      this.remainingMs = 0
+      this.isRunning = false
+      this.isFinished = true
+      this.showDigits = true
+      this.updateVisuals()
+      if (this.tickTimer) {
         clearInterval(this.tickTimer)
         this.tickTimer = null
-        this.finishBuzz()
-      } else {
-        this.remainingMs = left
-        this.updateVisuals()
       }
+      this.finishBuzz()
+    } else {
+      this.remainingMs = left
+      this.updateVisuals()
+    }
+  },
+  startLoop() {
+    if (this.tickTimer) clearInterval(this.tickTimer)
+    this.tickTimer = setInterval(() => {
+      this.syncTime()
     }, 200)
   },
   updateVisuals() {
@@ -358,7 +350,7 @@ export default {
       if (this.hideTimer) clearTimeout(this.hideTimer)
       return
     }
-    this.updateVisuals()
+    this.syncTime()
     this.showDigits = true
     this.shortBuzz()
     if (this.hideTimer) clearTimeout(this.hideTimer)
@@ -372,7 +364,7 @@ export default {
     this.shortBuzz()
     if (this.isFinished) {
       this.remainingMs = this.totalMs
-      this.lastTickTime = Date.now()
+      this.endTimestamp = Date.now() + this.totalMs
       this.isFinished = false
       this.isRunning = true
       this.showDigits = false
@@ -381,14 +373,16 @@ export default {
       return
     }
     if (this.isRunning) {
+      this.syncTime()
       this.isRunning = false
       this.updateVisuals()
       this.showDigits = true
       if (this.hideTimer) clearTimeout(this.hideTimer)
     } else {
-      this.lastTickTime = Date.now()
+      this.endTimestamp = Date.now() + this.remainingMs
       this.isRunning = true
       this.showDigits = false
+      this.startLoop()
     }
   },
   shortBuzz() {
@@ -396,13 +390,15 @@ export default {
     try {
       vibrator.vibrate({ mode: 'short' })
     } catch (e) {}
-  },finishBuzz() {
-if (!this.vibroEnabled) return
-try {
-vibrator.vibrate({ mode: 'long' })
-setTimeout(() => {
-try { vibrator.vibrate({ mode: 'long' }) } catch (e) {}
-}, 700)
-} catch (e) {}
+  },
+  finishBuzz() {
+    if (!this.vibroEnabled) return
+    try {
+      vibrator.vibrate({ mode: 'long' })
+      setTimeout(() => {
+        try { vibrator.vibrate({ mode: 'long' }) } catch (e) {}
+      }, 700)
+    } catch (e) {}
+  }
 }
-}
+</script>
