@@ -19,9 +19,18 @@ jobs:
       - name: Make Round PNG Icon
         run: |
           if [ -f src/common/logo.png ]; then
-            convert src/common/logo.png -resize 192x192^ -gravity center -extent 192x192 \
-              \( +clone -threshold 101% -fill white -draw "circle 96,96 96,1" \) \
-              -alpha off -compose CopyOpacity -composite PNG32:src/common/logo.png
+            pip install -q pillow
+            python3 -c '
+          from PIL import Image, ImageDraw
+          img = Image.open("src/common/logo.png").convert("RGBA")
+          w, h = img.size
+          m = min(w, h)
+          img = img.crop(((w - m) // 2, (h - m) // 2, (w + m) // 2, (h + m) // 2)).resize((192, 192))
+          mask = Image.new("L", (192, 192), 0)
+          ImageDraw.Draw(mask).ellipse((0, 0, 191, 191), fill=255)
+          img.putalpha(mask)
+          img.save("src/common/logo.png", "PNG")
+          '
           fi
 
       - name: Install and Build
