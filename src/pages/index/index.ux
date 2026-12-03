@@ -1,0 +1,241 @@
+<template>
+  <div class="page">
+    <text class="title">Песочные часы</text>
+
+    <text class="section">Быстрый старт</text>
+    <div class="presets">
+      <div class="preset-btn" for="{{(idx, item) in presets}}" onclick="startPreset(item.sec)">
+        <text class="preset-txt">{{item.label}}</text>
+      </div>
+    </div>
+
+    <text class="section">Своё время</text>
+    <div class="custom-box">
+      <div class="picker-col">
+        <div class="step-btn" onclick="changeHour(1)"><text class="step-txt">+</text></div>
+        <text class="val-txt">{{pad(customHours)}} ч</text>
+        <div class="step-btn" onclick="changeHour(-1)"><text class="step-txt">-</text></div>
+      </div>
+      <text class="colon">:</text>
+      <div class="picker-col">
+        <div class="step-btn" onclick="changeMin(1)"><text class="step-txt">+</text></div>
+        <text class="val-txt">{{pad(customMinutes)}} м</text>
+        <div class="step-btn" onclick="changeMin(-1)"><text class="step-txt">-</text></div>
+      </div>
+    </div>
+
+    <div class="start-btn" style="background-color: {{sandColor}};" onclick="startCustom">
+      <text class="start-txt">Запустить</text>
+    </div>
+
+    <div class="settings-btn" onclick="openSettings">
+      <text class="settings-txt">Настройки</text>
+    </div>
+  </div>
+</template>
+
+<style>
+  .page {
+    width: 212px;
+    flex-direction: column;
+    align-items: center;
+    background-color: #000000;
+    padding-top: 32px;
+    padding-bottom: 44px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .title {
+    font-size: 22px;
+    font-weight: bold;
+    color: #ffffff;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+  .section {
+    font-size: 16px;
+    color: #9e9e9e;
+    margin-top: 10px;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  .presets {
+    width: 192px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .preset-btn {
+    width: 92px;
+    height: 44px;
+    background-color: #1c1c1e;
+    border-radius: 14px;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .preset-txt {
+    font-size: 18px;
+    color: #ffffff;
+    font-weight: bold;
+  }
+  .custom-box {
+    width: 192px;
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: center;
+    background-color: #141416;
+    border-radius: 16px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .picker-col {
+    flex-direction: column;
+    align-items: center;
+  }
+  .step-btn {
+    width: 64px;
+    height: 36px;
+    background-color: #2c2c2e;
+    border-radius: 10px;
+    justify-content: center;
+    align-items: center;
+  }
+  .step-txt {
+    font-size: 22px;
+    color: #ffffff;
+    font-weight: bold;
+  }
+  .val-txt {
+    font-size: 20px;
+    color: #ffffff;
+    font-weight: bold;
+    margin-top: 6px;
+    margin-bottom: 6px;
+  }
+  .colon {
+    font-size: 22px;
+    color: #8e8e93;
+    font-weight: bold;
+  }
+  .start-btn {
+    width: 192px;
+    height: 48px;
+    border-radius: 24px;
+    justify-content: center;
+    align-items: center;
+    margin-top: 14px;
+  }
+  .start-txt {
+    font-size: 20px;
+    color: #000000;
+    font-weight: bold;
+  }
+  .settings-btn {
+    width: 192px;
+    height: 44px;
+    background-color: #1c1c1e;
+    border-radius: 22px;
+    justify-content: center;
+    align-items: center;
+    margin-top: 12px;
+  }
+  .settings-txt {
+    font-size: 17px;
+    color: #d1d1d6;
+    font-weight: bold;
+  }
+</style>
+
+<script>
+import router from '@system.router'
+import storage from '@system.storage'
+import vibrator from '@system.vibrator'
+
+export default {
+  private: {
+    customHours: 0,
+    customMinutes: 5,
+    sandColor: '#FFB300',
+    vibroEnabled: true,
+    presets: [
+      { label: '1 мин', sec: 60 },
+      { label: '3 мин', sec: 180 },
+      { label: '5 мин', sec: 300 },
+      { label: '10 мин', sec: 600 },
+      { label: '15 мин', sec: 900 },
+      { label: '30 мин', sec: 1800 },
+      { label: '45 мин', sec: 2700 },
+      { label: '1 час', sec: 3600 }
+    ]
+  },
+  onShow() {
+    this.loadPrefs()
+  },
+  loadPrefs() {
+    storage.get({
+      key: 'sand_color',
+      default: '#FFB300',
+      success: (val) => {
+        if (val) this.sandColor = val
+      }
+    })
+    storage.get({
+      key: 'vibro_enabled',
+      default: '1',
+      success: (val) => {
+        this.vibroEnabled = val !== '0'
+      }
+    })
+  },
+  pad(n) {
+    return n < 10 ? '0' + n : '' + n
+  },
+  buzz() {
+    if (!this.vibroEnabled) return
+    try {
+      vibrator.vibrate({ mode: 'short' })
+    } catch (e) {}
+  },
+  changeHour(delta) {
+    let next = this.customHours + delta
+    if (next > 23) next = 0
+    if (next < 0) next = 23
+    this.customHours = next
+    this.buzz()
+  },
+  changeMin(delta) {
+    let next = this.customMinutes + delta
+    if (next > 59) next = 0
+    if (next < 0) next = 59
+    this.customMinutes = next
+    this.buzz()
+  },
+  startPreset(sec) {
+    this.buzz()
+    router.push({
+      uri: '/pages/timer',
+      params: {
+        totalSec: '' + sec
+      }
+    })
+  },
+  startCustom() {
+    let total = this.customHours * 3600 + this.customMinutes * 60
+    if (total <= 0) total = 60
+    this.buzz()
+    router.push({
+      uri: '/pages/timer',
+      params: {
+        totalSec: '' + total
+      }
+    })
+  },
+  openSettings() {
+    this.buzz()
+    router.push({
+      uri: '/pages/settings'
+    })
+  }
+}
+</script>
