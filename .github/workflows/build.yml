@@ -15,10 +15,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+
+      - name: Make Round PNG Icon
+        run: |
+          if [ -f src/common/logo.png ]; then
+            convert src/common/logo.png -resize 192x192^ -gravity center -extent 192x192 \
+              \( +clone -threshold 101% -fill white -draw "circle 96,96 96,1" \) \
+              -alpha off -compose CopyOpacity -composite PNG32:src/common/logo.png
+          fi
+
       - name: Install and Build
         run: |
           npm install
           npx aiot build
+
       - name: Upload RPK
         uses: actions/upload-artifact@v4
         with:
