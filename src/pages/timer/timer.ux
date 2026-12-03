@@ -1,36 +1,36 @@
 <template>
   <div class="page" ontouchstart="onTouchStart" ontouchend="onTouchEnd">
-    <div class="glass-wrap">
-      <!-- Верхняя стеклянная колба -->
-      <div class="bulb">
-        <div class="sand-fill" style="height: {{topHeight}}px; background-color: {{sandColor}};"></div>
-      </div>
+    <!-- Верхняя половина экрана с песком -->
+    <div class="half-top">
+      <div class="sand-top" style="height: {{topHeight}}px; background-color: {{sandColor}};"></div>
+    </div>
 
-      <!-- Узкое горлышко посередине -->
-      <div class="neck-wrap">
-        <div class="neck-glass">
-          <div class="stream" if="{{isRunning && !isPausedByHide && remainingMs > 0}}" style="background-color: {{sandColor}};"></div>
-        </div>
+    <!-- Перегородка посередине экрана с отверстием для струйки -->
+    <div class="divider-row">
+      <div class="divider-wall"></div>
+      <div class="divider-hole">
+        <div class="stream-hole" if="{{isRunning && !isPausedByHide && remainingMs > 0}}" style="background-color: {{sandColor}};"></div>
       </div>
+      <div class="divider-wall"></div>
+    </div>
 
-      <!-- Нижняя стеклянная колба -->
-      <div class="bulb">
-        <div class="stream-low" if="{{isRunning && !isPausedByHide && remainingMs > 0}}" style="background-color: {{sandColor}};"></div>
-        <div class="sand-fill" style="height: {{bottomHeight}}px; background-color: {{sandColor}};"></div>
-      </div>
+    <!-- Нижняя половина экрана с песком -->
+    <div class="half-bottom">
+      <div class="stream-fall" if="{{isRunning && !isPausedByHide && remainingMs > 0}}" style="background-color: {{sandColor}};"></div>
+      <div class="sand-bottom" style="height: {{bottomHeight}}px; background-color: {{sandColor}};"></div>
+    </div>
 
-      <!-- Чистые цифры по тапу или на паузе -->
-      <div class="time-overlay" if="{{showDigits && !isHolding}}">
-        <text class="time-text">{{formattedTime}}</text>
-        <text class="status-text" if="{{statusHint !== ''}}">{{statusHint}}</text>
-      </div>
+    <!-- Чистые цифры по тапу или на паузе -->
+    <div class="time-overlay" if="{{showDigits && !isHolding}}">
+      <text class="time-text">{{formattedTime}}</text>
+      <text class="status-text" if="{{statusHint !== ''}}">{{statusHint}}</text>
+    </div>
 
-      <!-- Минималистичная полоска прогресса при зажатии -->
-      <div class="hold-overlay" if="{{isHolding}}">
-        <text class="hold-title">{{holdActionText}}</text>
-        <div class="hold-bar-bg">
-          <div class="hold-bar-fill" style="width: {{holdBarWidth}}px; background-color: {{sandColor}};"></div>
-        </div>
+    <!-- Минималистичная полоска прогресса при зажатии -->
+    <div class="hold-overlay" if="{{isHolding}}">
+      <text class="hold-title">{{holdActionText}}</text>
+      <div class="hold-bar-bg">
+        <div class="hold-bar-fill" style="width: {{holdBarWidth}}px; background-color: {{sandColor}};"></div>
       </div>
     </div>
   </div>
@@ -42,68 +42,68 @@
     height: 520px;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
     background-color: #000000;
-  }
-  .glass-wrap {
-    width: 184px;
-    height: 400px;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
     position: relative;
   }
-  .bulb {
-    width: 164px;
-    height: 184px;
-    border-width: 3px;
-    border-color: #6e6e73;
-    border-radius: 76px;
-    background-color: #0e0e10;
+  .half-top {
+    width: 212px;
+    height: 256px;
     flex-direction: column;
     justify-content: flex-end;
     align-items: center;
-    overflow: hidden;
+  }
+  .sand-top {
+    width: 212px;
+  }
+  .divider-row {
+    width: 212px;
+    height: 8px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .divider-wall {
+    width: 96px;
+    height: 6px;
+    background-color: #3a3a3c;
+    border-radius: 3px;
+  }
+  .divider-hole {
+    width: 20px;
+    height: 8px;
+    justify-content: center;
+    align-items: center;
+  }
+  .stream-hole {
+    width: 4px;
+    height: 8px;
+  }
+  .half-bottom {
+    width: 212px;
+    height: 256px;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
     position: relative;
   }
-  .sand-fill {
-    width: 164px;
-    border-radius: 20px;
-  }
-  .neck-wrap {
-    width: 164px;
-    height: 14px;
-    justify-content: center;
-    align-items: center;
-  }
-  .neck-glass {
-    width: 22px;
-    height: 14px;
-    border-left-width: 3px;
-    border-right-width: 3px;
-    border-color: #6e6e73;
-    background-color: #0e0e10;
-    justify-content: center;
-    align-items: center;
-  }
-  .stream {
-    width: 3px;
-    height: 14px;
-  }
-  .stream-low {
-    width: 3px;
-    height: 178px;
+  .stream-fall {
+    width: 4px;
+    height: 256px;
     position: absolute;
     top: 0px;
-    left: 77px;
+    left: 104px;
+  }
+  .sand-bottom {
+    width: 212px;
   }
   .time-overlay {
     width: 176px;
     height: 84px;
     position: absolute;
-    top: 158px;
-    left: 4px;
-    background-color: rgba(0, 0, 0, 0.82);
+    top: 218px;
+    left: 18px;
+    background-color: rgba(0, 0, 0, 0.84);
     border-radius: 20px;
     border-width: 1px;
     border-color: #3a3a3c;
@@ -125,8 +125,8 @@
     width: 176px;
     height: 84px;
     position: absolute;
-    top: 158px;
-    left: 4px;
+    top: 218px;
+    left: 18px;
     background-color: rgba(0, 0, 0, 0.88);
     border-radius: 20px;
     border-width: 1px;
@@ -175,7 +175,7 @@ export default {
     isPausedByHide: false,
     isFinished: false,
     showDigits: false,
-    topHeight: 178,
+    topHeight: 256,
     bottomHeight: 0,
     formattedTime: '05:00',
     statusHint: '',
@@ -281,7 +281,7 @@ export default {
   },
   updateVisuals() {
     const ratio = this.totalMs > 0 ? this.remainingMs / this.totalMs : 0
-    const maxSand = 178
+    const maxSand = 256
     this.topHeight = Math.round(maxSand * ratio)
     this.bottomHeight = Math.round(maxSand * (1 - ratio))
 
@@ -394,9 +394,9 @@ export default {
   shortBuzz() {
     if (!this.vibroEnabled) return
     try {
-      vibrator.vibrate({ mode: 'short' })} catch (e) {}
-},
-finishBuzz() {
+      vibrator.vibrate({ mode: 'short' })
+    } catch (e) {}
+  },finishBuzz() {
 if (!this.vibroEnabled) return
 try {
 vibrator.vibrate({ mode: 'long' })
