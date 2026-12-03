@@ -1,9 +1,15 @@
 <template>
-  <div class="page" ontouchstart="onTouchStart" ontouchend="onTouchEnd" ontouchcancel="onTouchEnd">
-    <canvas id="hourglassCanvas" class="canvas"></canvas>
+  <div class="page">
+    <canvas
+      id="hourglassCanvas"
+      class="canvas"
+      ontouchstart="onTouchStart"
+      ontouchend="onTouchEnd"
+      ontouchcancel="onTouchEnd"
+    ></canvas>
 
     <!-- Чистые цифры по тапу или на паузе -->
-    <div class="time-overlay" if="{{showDigits && !isHolding}}">
+    <div class="time-overlay" if="{{showDigits && !isHolding}}" onclick="hideDigitsNow">
       <text class="time-text">{{formattedTime}}</text>
       <text class="status-text" if="{{statusHint !== ''}}">{{statusHint}}</text>
     </div>
@@ -38,8 +44,10 @@
     position: absolute;
     top: 218px;
     left: 18px;
-    background-color: rgba(0, 0, 0, 0.78);
+    background-color: rgba(0, 0, 0, 0.85);
     border-radius: 20px;
+    border-width: 1px;
+    border-color: #3a3a3c;
     flex-direction: column;
     justify-content: center;
     align-items: center;
@@ -60,8 +68,10 @@
     position: absolute;
     top: 218px;
     left: 18px;
-    background-color: rgba(0, 0, 0, 0.85);
+    background-color: rgba(0, 0, 0, 0.9);
     border-radius: 20px;
+    border-width: 1px;
+    border-color: #ffffff;
     flex-direction: column;
     justify-content: center;
     align-items: center;
@@ -359,9 +369,9 @@ export default {
 
     this.holdTimer = setInterval(() => {
       const elapsed = Date.now() - this.holdStartTime
-      if (elapsed > 120) {
+      if (elapsed > 140) {
         this.isHolding = true
-        const progress = Math.min(1, (elapsed - 120) / (holdDuration - 120))
+        const progress = Math.min(1, (elapsed - 140) / (holdDuration - 140))
         this.holdBarWidth = Math.round(132 * progress)
       }
       if (elapsed >= holdDuration) {
@@ -374,20 +384,26 @@ export default {
   onTouchEnd() {
     const elapsed = Date.now() - this.holdStartTime
     this.cancelHold()
-    if (!this.holdCompleted && elapsed < 300) {
-      this.revealTime()
-    }
-  },
-  cancelHold() {
-    if (this.holdTimer) {
-      clearInterval(this.holdTimer)
-      this.holdTimer = null
-    }
-    this.isHolding = falsethis.holdBarWidth = 0
+    if (!this.holdCompleted && elapsed < 350) {
+      this.revealTime()}
+},
+hideDigitsNow() {
+if (this.isRunning && !this.isFinished) {
+this.showDigits = false
+if (this.hideTimer) clearTimeout(this.hideTimer)
+}
+},
+cancelHold() {
+if (this.holdTimer) {
+clearInterval(this.holdTimer)
+this.holdTimer = null
+}
+this.isHolding = false
+this.holdBarWidth = 0
 },
 revealTime() {
 if (this.isFinished) return
-if (this.showDigits) {
+if (this.showDigits && this.isRunning) {
 this.showDigits = false
 if (this.hideTimer) clearTimeout(this.hideTimer)
 return
@@ -396,9 +412,11 @@ this.updateVisuals()
 this.showDigits = true
 this.shortBuzz()
 if (this.hideTimer) clearTimeout(this.hideTimer)
+if (this.isRunning) {
 this.hideTimer = setTimeout(() => {
 this.showDigits = false
 }, 3000)
+}
 },
 togglePause() {
 this.shortBuzz()
