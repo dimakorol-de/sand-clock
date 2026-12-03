@@ -1,5 +1,5 @@
 <template>
-  <div class="page" ontouchstart="onTouchStart" ontouchend="onTouchEnd" ontouchcancel="onTouchEnd">
+  <div class="page" ontouchstart="onTouchStart" ontouchend="onTouchEnd">
     <div class="glass-wrap">
       <!-- Верхняя стеклянная колба -->
       <div class="bulb">
@@ -19,13 +19,13 @@
         <div class="sand-fill" style="height: {{bottomHeight}}px; background-color: {{sandColor}};"></div>
       </div>
 
-      <!-- Чистые цифры по тапу или на паузе (как было раньше) -->
+      <!-- Чистые цифры по тапу или на паузе -->
       <div class="time-overlay" if="{{showDigits && !isHolding}}">
         <text class="time-text">{{formattedTime}}</text>
         <text class="status-text" if="{{statusHint !== ''}}">{{statusHint}}</text>
       </div>
 
-      <!-- Минималистичная полоска прогресса при зажатии (как было раньше) -->
+      <!-- Минималистичная полоска прогресса при зажатии -->
       <div class="hold-overlay" if="{{isHolding}}">
         <text class="hold-title">{{holdActionText}}</text>
         <div class="hold-bar-bg">
@@ -392,9 +392,9 @@ export default {
     }
   },
   shortBuzz() {
-    if (!this.vibroEnabled) returntry {
-vibrator.vibrate({ mode: 'short' })
-} catch (e) {}
+    if (!this.vibroEnabled) return
+    try {
+      vibrator.vibrate({ mode: 'short' })} catch (e) {}
 },
 finishBuzz() {
 if (!this.vibroEnabled) return
