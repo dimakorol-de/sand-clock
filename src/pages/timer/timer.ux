@@ -192,13 +192,15 @@ import sensor from '@system.sensor'
 
 export default {
   protected: {
-    totalSec: '300'
+    totalSec: '300',
+    physics: '0'
   },
   private: {
     sandColor: '#FFB300',
     physicsEnabled: false,
     vibroEnabled: true,
     keepOn: true,
+    sensorActive: false,
     totalMs: 300000,
     remainingMs: 300000,
     endTimestamp: 0,
@@ -229,6 +231,7 @@ export default {
     this.totalMs = sec * 1000
     this.remainingMs = this.totalMs
     this.endTimestamp = Date.now() + this.remainingMs
+    this.physicsEnabled = this.physics === '1'
     this.loadSettingsAndStart()
   },
   onShow() {
@@ -257,33 +260,53 @@ export default {
     if (this.hideTimer) clearTimeout(this.hideTimer)
     this.applyKeepScreen(false)
   },
+  handleSensorData(ret) {
+    if (!ret || !this.physicsEnabled) return
+    const xVal = typeof ret.x === 'number' ? ret.x : 0
+    const yVal = typeof ret.y === 'number' ? ret.y : 0
+
+    // Усиленная чувствительность наклона (хватает небольшого поворота запястья)
+    const normX = Math.max(-1, Math.min(1, xVal / 5.5))
+    this.rawTiltX = normX
+
+    // Проверка переворота браслета вверх ногами
+    if (this.flipCooldown > 0) {
+      this.flipCooldown -= 1
+    } else if (yVal > 6.8) {
+      this.flipHoldFrames += 1
+      if (this.flipHoldFrames >= 5) {
+        this.flipHoldFrames = 0
+        this.flipCooldown = 25
+        this.flipHourglass()
+      }
+    } else {
+      this.flipHoldFrames = 0
+    }
+  },
   startSensor() {
-    if (!this.physicsEnabled) return
+    if (!this.physicsEnabled || this.sensorActive) return
     try {
       sensor.subscribeAccelerometer({
-        interval: 'ui',
+        interval: 'game',
         callback: (ret) => {
-          if (!ret || !this.physicsEnabled) return
-          const normX = Math.max(-1, Math.min(1, (ret.x || 0) / 7.5))
-          this.rawTiltX = normX
-
-          if (this.flipCooldown > 0) {
-            this.flipCooldown -= 1
-          } else if ((ret.y || 0) > 7.2) {
-            this.flipHoldFrames += 1
-            if (this.flipHoldFrames >= 6) {
-              this.flipHoldFrames = 0
-              this.flipCooldown = 25
-              this.flipHourglass()
-            }
-          } else {
-            this.flipHoldFrames = 0
-          }
+          this.handleSensorData(ret)
         }
       })
-    } catch (e) {}
+      this.sensorActive = true
+    } catch (e1) {
+      try {
+        sensor.subscribeAccelerometer({
+          callback: (ret) => {
+            this.handleSensorData(ret)
+          }
+        })
+        this.sensorActive = true
+      } catch (e2) {}
+    }
   },
   stopSensor() {
+    if (!this.sensorActive) return
+    this.sensorActive = false
     try {
       sensor.unsubscribeAccelerometer()
     } catch (e) {}
@@ -300,6 +323,9 @@ export default {
     this.updateVisuals()
   },
   loadSettingsAndStart() {
+    if (this.physicsEnabled) {
+      this.startSensor()
+    }
     storage.get({
       key: 'sand_color',
       default: '#FFB300',
@@ -314,7 +340,10 @@ export default {
         this.physicsEnabled = val === '1'
         if (this.physicsEnabled) {
           this.startSensor()
+        } else {
+          this.stopSensor()
         }
+        this.updateVisuals()
       }
     })
     storage.get({
@@ -359,7 +388,7 @@ export default {
     if (this.tickTimer) clearInterval(this.tickTimer)
     this.tickTimer = setInterval(() => {
       if (this.physicsEnabled) {
-        this.smoothTiltX = this.smoothTiltX * 0.72 + this.rawTiltX * 0.28
+        this.smoothTiltX = this.smoothTiltX * 0.68 + this.rawTiltX * 0.32
       } else {
         this.smoothTiltX = 0
       }
@@ -379,39 +408,35 @@ export default {
       } else {
         this.updateVisuals()
       }
-    }, 80)
+    }, 75)
   },
   updateVisuals() {
     const ratio = this.totalMs > 0 ? Math.max(0, Math.min(1, this.remainingMs / this.totalMs)) : 0
-    const maxSand = 256
-    const n = 16
-
-    const nextTop = []
-    const nextBottom = []
-
-    if (!this.physicsEnabled) {
-      this.streamLeft = 104
-      const topH = Math.round(maxSand * ratio)
-      const compactMult = this.isFinished ? (0.92 + 0.08 * this.settleFactor) : 1
-      const botH = Math.round(maxSand * (1 - ratio) * compactMult)
-
-      for (let i = 0; i < n; i++) {
-        nextTop.push(topH)
-        nextBottom.push(botH)
-      }
-    } else {
-      const activeTilt = this.isFinished ? this.smoothTiltX * this.settleFactor : this.smoothTiltX
-      const tiltShift = -activeTilt * 5.2
-      const centerIdx = 7.5 + tiltShift
-      this.streamLeft = Math.round(104 - activeTilt * 16)
-
-      const topBase = maxSand * ratio
-      for (let i = 0; i < n; i++) {if (topBase <= 1) {
+    const maxSand = 256const n = 16
+const nextTop = []
+const nextBottom = []
+if (!this.physicsEnabled) {
+this.streamLeft = 104
+const topH = Math.round(maxSand * ratio)
+const compactMult = this.isFinished ? (0.92 + 0.08 * this.settleFactor) : 1
+const botH = Math.round(maxSand * (1 - ratio) * compactMult)
+for (let i = 0; i < n; i++) {
+nextTop.push(topH)
+nextBottom.push(botH)
+}
+} else {
+const activeTilt = this.isFinished ? this.smoothTiltX * this.settleFactor : this.smoothTiltX
+const tiltShift = -activeTilt * 5.8
+const centerIdx = 7.5 + tiltShift
+this.streamLeft = Math.round(104 - activeTilt * 20)
+const topBase = maxSand * ratio
+for (let i = 0; i < n; i++) {
+if (topBase <= 1) {
 nextTop.push(0)
 } else {
 const distFromHole = Math.abs(i - 7.5) / 7.5
-const funnel = (1 - distFromHole) * Math.min(18, topBase * 0.35)
-const slope = ((i - 7.5) / 7.5) * (-activeTilt * Math.min(34, topBase * 0.5))
+const funnel = (1 - distFromHole) * Math.min(22, topBase * 0.38)
+const slope = ((i - 7.5) / 7.5) * (-activeTilt * Math.min(44, topBase * 0.55))
 let h = Math.round(topBase - funnel + slope)
 h = Math.max(0, Math.min(maxSand, h))
 nextTop.push(h)
@@ -426,8 +451,8 @@ nextBottom.push(0)
 } else {
 const dist = Math.abs(i - centerIdx) / 8.5
 const moundShape = Math.max(0, 1 - dist * dist)
-const peakBonus = (Math.sin(doneRatio * Math.PI) * 38 + 14) * this.settleFactor
-const tiltSlope = ((i - 7.5) / 7.5) * (-activeTilt * Math.min(48, bottomBase * 0.65 + 16))
+const peakBonus = (Math.sin(doneRatio * Math.PI) * 44 + 22) * this.settleFactor
+const tiltSlope = ((i - 7.5) / 7.5) * (-activeTilt * Math.min(58, bottomBase * 0.72 + 20))
 let h = Math.round(bottomBase + (moundShape - 0.5) * peakBonus + tiltSlope)
 h = Math.max(2, Math.min(maxSand, h))
 nextBottom.push(h)
