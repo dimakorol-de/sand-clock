@@ -171,4 +171,4 @@ export default {
     router.back()
   }
 }
-</script>
+</script> 
