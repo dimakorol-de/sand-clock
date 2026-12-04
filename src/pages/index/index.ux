@@ -132,6 +132,7 @@ export default {
     customMinutes: 5,
     sandColor: '#FFB300',
     vibroEnabled: true,
+    physicsFlag: '0',
     presets: [
       { label: '1 мин', sec: 60 },
       { label: '5 мин', sec: 300 },
@@ -155,6 +156,13 @@ export default {
       default: '1',
       success: (val) => {
         this.vibroEnabled = val !== '0'
+      }
+    })
+    storage.get({
+      key: 'physics_enabled',
+      default: '0',
+      success: (val) => {
+        this.physicsFlag = val === '1' ? '1' : '0'
       }
     })
   },
@@ -185,7 +193,10 @@ export default {
     this.buzz()
     router.push({
       uri: '/pages/timer',
-      params: { totalSec: '' + sec }
+      params: {
+        totalSec: '' + sec,
+        physics: this.physicsFlag
+      }
     })
   },
   startCustom() {
@@ -194,7 +205,10 @@ export default {
     this.buzz()
     router.push({
       uri: '/pages/timer',
-      params: { totalSec: '' + total }
+      params: {
+        totalSec: '' + total,
+        physics: this.physicsFlag
+      }
     })
   },
   openSettings() {
@@ -202,4 +216,4 @@ export default {
     router.push({ uri: '/pages/settings' })
   }
 }
-</script> 
+</script>
