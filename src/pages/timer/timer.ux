@@ -207,8 +207,8 @@ export default {
     isRunning: true,
     isFinished: false,
     showDigits: false,
-    topCols:,
-    bottomCols:,
+    topCols: new Array(16),
+    bottomCols: new Array(16),
     streamLeft: 104,
     rawTiltX: 0,
     smoothTiltX: 0,
@@ -411,20 +411,21 @@ export default {
       }
     }, 75)
   },
-  updateVisuals() {var ratio = this.totalMs > 0 ? Math.max(0, Math.min(1, this.remainingMs / this.totalMs)) : 0
-var maxSand = 256
-var n = 16
-var i = 0
-var nextTop = []
-var nextBottom = []
+  updateVisuals() {
+    var ratio = this.totalMs > 0 ? Math.max(0, Math.min(1, this.remainingMs / this.totalMs)) : 0
+    var maxSand = 256
+    var n = 16
+    var i = 0
+var nextTop = new Array(n)
+var nextBottom = new Array(n)
 if (!this.physicsEnabled) {
 this.streamLeft = 104
 var topH = Math.round(maxSand * ratio)
 var compactMult = this.isFinished ? (0.92 + 0.08 * this.settleFactor) : 1
 var botH = Math.round(maxSand * (1 - ratio) * compactMult)
 for (i = 0; i < n; i++) {
-nextTop.push(topH)
-nextBottom.push(botH)
+nextTop[i] = topH
+nextBottom[i] = botH
 }
 } else {
 var activeTilt = this.isFinished ? this.smoothTiltX * this.settleFactor : this.smoothTiltX
@@ -434,7 +435,7 @@ this.streamLeft = Math.round(104 - activeTilt * 20)
 var topBase = maxSand * ratio
 for (i = 0; i < n; i++) {
 if (topBase <= 1) {
-nextTop.push(0)
+nextTop[i] = 0
 } else {
 var distFromHole = Math.abs(i - 7.5) / 7.5
 var funnel = (1 - distFromHole) * Math.min(22, topBase * 0.38)
@@ -442,7 +443,7 @@ var slope = ((i - 7.5) / 7.5) * (-activeTilt * Math.min(44, topBase * 0.55))
 var hTop = Math.round(topBase - funnel + slope)
 if (hTop < 0) hTop = 0
 if (hTop > maxSand) hTop = maxSand
-nextTop.push(hTop)
+nextTop[i] = hTop
 }
 }
 var doneRatio = 1 - ratio
@@ -450,7 +451,7 @@ var compactMult2 = this.isFinished ? (0.92 + 0.08 * this.settleFactor) : 1
 var bottomBase = maxSand * doneRatio * compactMult2
 for (i = 0; i < n; i++) {
 if (bottomBase <= 1) {
-nextBottom.push(0)
+nextBottom[i] = 0
 } else {
 var dist = Math.abs(i - centerIdx) / 8.5
 var moundShape = Math.max(0, 1 - dist * dist)
@@ -459,7 +460,7 @@ var tiltSlope = ((i - 7.5) / 7.5) * (-activeTilt * Math.min(58, bottomBase * 0.7
 var hBot = Math.round(bottomBase + (moundShape - 0.5) * peakBonus + tiltSlope)
 if (hBot < 2) hBot = 2
 if (hBot > maxSand) hBot = maxSand
-nextBottom.push(hBot)
+nextBottom[i] = hBot
 }
 }
 }
