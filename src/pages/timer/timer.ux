@@ -205,8 +205,8 @@ export default {
     isRunning: true,
     isFinished: false,
     showDigits: false,
-    topCols:,
-    bottomCols:,
+    topCols: [],
+    bottomCols: [],
     streamLeft: 104,
     rawTiltX: 0,
     smoothTiltX: 0,
@@ -364,7 +364,6 @@ export default {
         this.smoothTiltX = 0
       }
 
-      // Плавная утрамбовка песка после завершения таймера
       if (this.isFinished) {
         if (this.settleFactor > 0.01) {
           this.settleFactor = this.settleFactor * 0.84
@@ -391,10 +390,8 @@ export default {
     const nextBottom = []
 
     if (!this.physicsEnabled) {
-      // Классический ровный режим (физика выключена)
       this.streamLeft = 104
       const topH = Math.round(maxSand * ratio)
-      // Небольшая утрамбовка в самом конце даже в обычном режиме (на 8% оседает плотнее)
       const compactMult = this.isFinished ? (0.92 + 0.08 * this.settleFactor) : 1
       const botH = Math.round(maxSand * (1 - ratio) * compactMult)
 
@@ -403,14 +400,13 @@ export default {
         nextBottom.push(botH)
       }
     } else {
-      // Режим физики: горка, воронка, наклон рукой и утрамбовка в конце
-const activeTilt = this.isFinished ? this.smoothTiltX * this.settleFactor : this.smoothTiltX
-const tiltShift = -activeTilt * 5.2
-const centerIdx = 7.5 + tiltShift
-this.streamLeft = Math.round(104 - activeTilt * 16)
-const topBase = maxSand * ratio
-for (let i = 0; i < n; i++) {
-if (topBase <= 1) {
+      const activeTilt = this.isFinished ? this.smoothTiltX * this.settleFactor : this.smoothTiltX
+      const tiltShift = -activeTilt * 5.2
+      const centerIdx = 7.5 + tiltShift
+      this.streamLeft = Math.round(104 - activeTilt * 16)
+
+      const topBase = maxSand * ratio
+      for (let i = 0; i < n; i++) {if (topBase <= 1) {
 nextTop.push(0)
 } else {
 const distFromHole = Math.abs(i - 7.5) / 7.5
@@ -422,7 +418,6 @@ nextTop.push(h)
 }
 }
 const doneRatio = 1 - ratio
-// При завершении песок утрамбовывается (оседает на ~8% по высоте, а горка разглаживается)
 const compactMult = this.isFinished ? (0.92 + 0.08 * this.settleFactor) : 1
 const bottomBase = maxSand * doneRatio * compactMult
 for (let i = 0; i < n; i++) {
