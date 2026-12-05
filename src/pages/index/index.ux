@@ -132,7 +132,6 @@ export default {
     customMinutes: 5,
     sandColor: '#FFB300',
     vibroEnabled: true,
-    physicsFlag: '0',
     presets: [
       { label: '1 мин', sec: 60 },
       { label: '5 мин', sec: 300 },
@@ -140,29 +139,46 @@ export default {
       { label: '30 мин', sec: 1800 }
     ]
   },
+  onInit() {
+    var self = this
+    storage.get({
+      key: 'custom_hours',
+      default: '0',
+      success: function(val) {
+        var parsed = parseInt(val, 10)
+        if (!isNaN(parsed) && parsed >= 0 && parsed <= 23) {
+          self.customHours = parsed
+        }
+      }
+    })
+    storage.get({
+      key: 'custom_minutes',
+      default: '5',
+      success: function(val) {
+        var parsed = parseInt(val, 10)
+        if (!isNaN(parsed) && parsed >= 0 && parsed <= 59) {
+          self.customMinutes = parsed
+        }
+      }
+    })
+  },
   onShow() {
     this.loadPrefs()
   },
   loadPrefs() {
+    var self = this
     storage.get({
       key: 'sand_color',
       default: '#FFB300',
-      success: (val) => {
-        if (val) this.sandColor = val
+      success: function(val) {
+        if (val) self.sandColor = val
       }
     })
     storage.get({
       key: 'vibro_enabled',
       default: '1',
-      success: (val) => {
-        this.vibroEnabled = val !== '0'
-      }
-    })
-    storage.get({
-      key: 'physics_enabled',
-      default: '0',
-      success: (val) => {
-        this.physicsFlag = val === '1' ? '1' : '0'
+      success: function(val) {
+        self.vibroEnabled = val !== '0'
       }
     })
   },
@@ -176,39 +192,35 @@ export default {
     } catch (e) {}
   },
   changeHour(delta) {
-    let next = this.customHours + delta
+    var next = this.customHours + delta
     if (next > 23) next = 0
     if (next < 0) next = 23
     this.customHours = next
+    storage.set({ key: 'custom_hours', value: '' + next })
     this.buzz()
   },
   changeMin(delta) {
-    let next = this.customMinutes + delta
+    var next = this.customMinutes + delta
     if (next > 59) next = 0
     if (next < 0) next = 59
     this.customMinutes = next
+    storage.set({ key: 'custom_minutes', value: '' + next })
     this.buzz()
   },
   startPreset(sec) {
     this.buzz()
     router.push({
       uri: '/pages/timer',
-      params: {
-        totalSec: '' + sec,
-        physics: this.physicsFlag
-      }
+      params: { totalSec: '' + sec }
     })
   },
   startCustom() {
-    let total = this.customHours * 3600 + this.customMinutes * 60
+    var total = this.customHours * 3600 + this.customMinutes * 60
     if (total <= 0) total = 60
     this.buzz()
     router.push({
       uri: '/pages/timer',
-      params: {
-        totalSec: '' + total,
-        physics: this.physicsFlag
-      }
+      params: { totalSec: '' + total }
     })
   },
   openSettings() {
