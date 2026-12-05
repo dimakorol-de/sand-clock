@@ -5,7 +5,7 @@
       <div class="sand-top" style="height: {{topHeight}}px; background-color: {{sandColor}};"></div>
     </div>
 
-    <!-- Скруглённая перегородка посередине экрана с отверстием для струйки -->
+    <!-- Выразительная скруглённая перегородка посередине -->
     <div class="divider-row">
       <div class="divider-wall"></div>
       <div class="divider-hole">
@@ -48,7 +48,7 @@
   }
   .half-top {
     width: 212px;
-    height: 256px;
+    height: 252px;
     flex-direction: column;
     justify-content: flex-end;
     align-items: center;
@@ -58,41 +58,43 @@
   }
   .divider-row {
     width: 212px;
-    height: 8px;
+    height: 16px;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
+    padding-left: 6px;
+    padding-right: 6px;
   }
   .divider-wall {
-    width: 96px;
-    height: 6px;
-    background-color: #3a3a3c;
-    border-radius: 3px;
+    width: 86px;
+    height: 14px;
+    background-color: #3a3a3e;
+    border-radius: 7px;
   }
   .divider-hole {
-    width: 20px;
-    height: 8px;
+    width: 22px;
+    height: 16px;
     justify-content: center;
     align-items: center;
   }
   .stream-hole {
-    width: 4px;
-    height: 8px;
+    width: 5px;
+    height: 16px;
   }
   .half-bottom {
     width: 212px;
-    height: 256px;
+    height: 252px;
     flex-direction: column;
     justify-content: flex-end;
     align-items: center;
     position: relative;
   }
   .stream-fall {
-    width: 4px;
-    height: 256px;
+    width: 5px;
+    height: 252px;
     position: absolute;
     top: 0px;
-    left: 104px;
+    left: 103px;
   }
   .sand-bottom {
     width: 212px;
@@ -159,6 +161,7 @@
 import vibrator from '@system.vibrator'
 import brightness from '@system.brightness'
 import storage from '@system.storage'
+import notification from '@system.notification'
 
 export default {
   protected: {
@@ -174,7 +177,7 @@ export default {
     isRunning: true,
     isFinished: false,
     showDigits: false,
-    topHeight: 256,
+    topHeight: 252,
     bottomHeight: 0,
     formattedTime: '05:00',
     statusHint: '',
@@ -263,8 +266,18 @@ export default {
       brightness.setKeepScreenOn({ keepScreenOn: true })
     } catch (e1) {}
     try {
-      brightness.setValue({ value: 200 })
+      brightness.setValue({ value: 220 })
     } catch (e2) {}
+    // Системное уведомление будит экран и запускает моторчик браслета из сна
+    try {
+      notification.show({
+        contentTitle: 'Sand Clock',
+        contentText: 'Время вышло!',
+        clickAction: {
+          uri: '/pages/timer'
+        }
+      })
+    } catch (e3) {}
   },
   scheduleAlarmTimer() {
     var self = this
@@ -319,7 +332,7 @@ export default {
   },
   updateVisuals() {
     var ratio = this.totalMs > 0 ? this.remainingMs / this.totalMs : 0
-    var maxSand = 256
+    var maxSand = 252
     this.topHeight = Math.round(maxSand * ratio)
     this.bottomHeight = Math.round(maxSand * (1 - ratio))
 
@@ -390,22 +403,22 @@ export default {
     this.isHolding = false
     this.holdBarWidth = 0
   },
-  revealTime() {
-    var self = this
-    if (this.isFinished) return
-    if (this.showDigits && this.isRunning) {
-      this.showDigits = false
-      if (this.hideTimer) {
-        clearTimeout(this.hideTimer)
-      }
-      return
-    }
-    this.syncTime()
-    this.showDigits = true
-    this.shortBuzz()
-    if (this.hideTimer) {
-      clearTimeout(this.hideTimer)
-    }if (this.isRunning) {
+  revealTime() {var self = this
+if (this.isFinished) return
+if (this.showDigits && this.isRunning) {
+this.showDigits = false
+if (this.hideTimer) {
+clearTimeout(this.hideTimer)
+}
+return
+}
+this.syncTime()
+this.showDigits = true
+this.shortBuzz()
+if (this.hideTimer) {
+clearTimeout(this.hideTimer)
+}
+if (this.isRunning) {
 this.hideTimer = setTimeout(function() {
 self.showDigits = false
 }, 3000)
