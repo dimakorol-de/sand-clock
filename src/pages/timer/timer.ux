@@ -5,7 +5,7 @@
       <div class="sand-top" style="height: {{topHeight}}px; background-color: {{sandColor}};"></div>
     </div>
 
-    <!-- Выразительная скруглённая перегородка посередине -->
+    <!-- Перегородка посередине экрана как была -->
     <div class="divider-row">
       <div class="divider-wall"></div>
       <div class="divider-hole">
@@ -48,7 +48,7 @@
   }
   .half-top {
     width: 212px;
-    height: 252px;
+    height: 256px;
     flex-direction: column;
     justify-content: flex-end;
     align-items: center;
@@ -58,43 +58,41 @@
   }
   .divider-row {
     width: 212px;
-    height: 16px;
+    height: 8px;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding-left: 6px;
-    padding-right: 6px;
   }
   .divider-wall {
-    width: 86px;
-    height: 14px;
-    background-color: #3a3a3e;
-    border-radius: 7px;
+    width: 96px;
+    height: 6px;
+    background-color: #3a3a3c;
+    border-radius: 3px;
   }
   .divider-hole {
-    width: 22px;
-    height: 16px;
+    width: 20px;
+    height: 8px;
     justify-content: center;
     align-items: center;
   }
   .stream-hole {
-    width: 5px;
-    height: 16px;
+    width: 4px;
+    height: 8px;
   }
   .half-bottom {
     width: 212px;
-    height: 252px;
+    height: 256px;
     flex-direction: column;
     justify-content: flex-end;
     align-items: center;
     position: relative;
   }
   .stream-fall {
-    width: 5px;
-    height: 252px;
+    width: 4px;
+    height: 256px;
     position: absolute;
     top: 0px;
-    left: 103px;
+    left: 104px;
   }
   .sand-bottom {
     width: 212px;
@@ -161,7 +159,6 @@
 import vibrator from '@system.vibrator'
 import brightness from '@system.brightness'
 import storage from '@system.storage'
-import notification from '@system.notification'
 
 export default {
   protected: {
@@ -177,7 +174,7 @@ export default {
     isRunning: true,
     isFinished: false,
     showDigits: false,
-    topHeight: 252,
+    topHeight: 256,
     bottomHeight: 0,
     formattedTime: '05:00',
     statusHint: '',
@@ -268,16 +265,6 @@ export default {
     try {
       brightness.setValue({ value: 220 })
     } catch (e2) {}
-    // Системное уведомление будит экран и запускает моторчик браслета из сна
-    try {
-      notification.show({
-        contentTitle: 'Sand Clock',
-        contentText: 'Время вышло!',
-        clickAction: {
-          uri: '/pages/timer'
-        }
-      })
-    } catch (e3) {}
   },
   scheduleAlarmTimer() {
     var self = this
@@ -290,7 +277,7 @@ export default {
     }
     this.alarmTimer = setTimeout(function() {
       self.syncTime()
-    }, left + 50)
+    }, left + 40)
   },
   clearAlarmTimer() {
     if (this.alarmTimer) {
@@ -332,7 +319,7 @@ export default {
   },
   updateVisuals() {
     var ratio = this.totalMs > 0 ? this.remainingMs / this.totalMs : 0
-    var maxSand = 252
+    var maxSand = 256
     this.topHeight = Math.round(maxSand * ratio)
     this.bottomHeight = Math.round(maxSand * (1 - ratio))
 
@@ -403,23 +390,23 @@ export default {
     this.isHolding = false
     this.holdBarWidth = 0
   },
-  revealTime() {var self = this
-if (this.isFinished) return
-if (this.showDigits && this.isRunning) {
-this.showDigits = false
-if (this.hideTimer) {
-clearTimeout(this.hideTimer)
-}
-return
-}
-this.syncTime()
-this.showDigits = true
-this.shortBuzz()
-if (this.hideTimer) {
-clearTimeout(this.hideTimer)
-}
-if (this.isRunning) {
-this.hideTimer = setTimeout(function() {
+  revealTime() {
+    var self = this
+    if (this.isFinished) return
+    if (this.showDigits && this.isRunning) {
+      this.showDigits = false
+      if (this.hideTimer) {
+        clearTimeout(this.hideTimer)
+      }
+      return
+    }
+    this.syncTime()
+    this.showDigits = true
+    this.shortBuzz()
+    if (this.hideTimer) {
+      clearTimeout(this.hideTimer)
+    }
+    if (this.isRunning) {this.hideTimer = setTimeout(function() {
 self.showDigits = false
 }, 3000)
 }
@@ -463,16 +450,26 @@ try {
 vibrator.vibrate({ mode: 'short' })
 } catch (e) {}
 },
+triggerOneStrongPulse() {
+try {
+vibrator.vibrate({ duration: 450 })
+} catch (e1) {}
+try {
+vibrator.vibrate({ mode: 'short' })
+} catch (e2) {}
+},
 finishBuzz() {
 if (!this.vibroEnabled) return
-try {
-vibrator.vibrate({ mode: 'long' })
+var self = this
+this.triggerOneStrongPulse()
 setTimeout(function() {
-try { vibrator.vibrate({ mode: 'long' }) } catch (e) {}
-}, 650)
+self.triggerOneStrongPulse()
+}, 550)
 setTimeout(function() {
-try { vibrator.vibrate({ mode: 'long' }) } catch (e) {}
-}, 1300)
-} catch (e) {}
+self.triggerOneStrongPulse()
+}, 1100)
+setTimeout(function() {
+self.triggerOneStrongPulse()
+}, 1650)
 }
 }
