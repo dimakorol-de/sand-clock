@@ -395,13 +395,17 @@ export default {
     if (this.isFinished) return
     if (this.showDigits && this.isRunning) {
       this.showDigits = false
-      if (this.hideTimer) clearTimeout(this.hideTimer)
+      if (this.hideTimer) {
+        clearTimeout(this.hideTimer)
+      }
       return
     }
     this.syncTime()
     this.showDigits = true
-    this.shortBuzz()if (this.hideTimer) clearTimeout(this.hideTimer)
-if (this.isRunning) {
+    this.shortBuzz()
+    if (this.hideTimer) {
+      clearTimeout(this.hideTimer)
+    }if (this.isRunning) {
 this.hideTimer = setTimeout(function() {
 self.showDigits = false
 }, 3000)
@@ -429,7 +433,9 @@ this.isRunning = false
 this.clearAlarmTimer()
 this.updateVisuals()
 this.showDigits = true
-if (this.hideTimer) clearTimeout(this.hideTimer)
+if (this.hideTimer) {
+clearTimeout(this.hideTimer)
+}
 } else {
 this.endTimestamp = Date.now() + this.remainingMs
 this.isRunning = true
