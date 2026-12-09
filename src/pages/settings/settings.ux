@@ -2,8 +2,8 @@
   <div class="page">
     <div class="palette">
       <div
-        class="swatch {{selectedColor === item.hex ? 'swatch-active' : ''}}"
         for="{{(idx, item) in colors}}"
+        class="swatch {{selectedColor === item.hex ? 'swatch-active' : ''}}"
         style="background-color: {{item.hex}};"
         onclick="pickColor(item.hex)"
       ></div>
@@ -14,7 +14,7 @@
     </div>
 
     <div class="toggle-btn" onclick="toggleKeepOn">
-      <text class="toggle-txt">Экран: {{keepOn ? 'ВКЛ' : 'АВТО'}}</text>
+      <text class="toggle-txt">Экран: {{keepOn ? 'AOD МИН' : 'АВТО'}}</text>
     </div>
 
     <div class="back-btn" onclick="goBack">
@@ -23,10 +23,10 @@
 
     <div class="about-box">
       <text class="about-title">О приложении</text>
-      <text class="about-app">Sand Clock v2.0.0</text>
+      <text class="about-app">Sand Clock v2.1.0</text>
       <text class="about-line">Разработчик:</text>
       <text class="about-author">Александр Солдатов</text>
-      <text class="about-date">05.12.2026</text>
+      <text class="about-date">09.12.2026</text>
     </div>
   </div>
 </template>
@@ -54,12 +54,10 @@
     height: 30px;
     border-radius: 15px;
     margin-bottom: 10px;
-    border-width: 2px;
-    border-color: #000000;
+    border: 2px solid #000000;
   }
   .swatch-active {
-    border-width: 3px;
-    border-color: #ffffff;
+    border: 3px solid #ffffff;
   }
   .toggle-btn {
     width: 188px;
@@ -130,76 +128,76 @@
 </style>
 
 <script>
-import router from '@system.router'
-import storage from '@system.storage'
-import vibrator from '@system.vibrator'
+  import router from '@system.router'
+  import storage from '@system.storage'
+  import vibrator from '@system.vibrator'
 
-export default {
-  private: {
-    selectedColor: '#FFB300',
-    vibroEnabled: true,
-    keepOn: true,
-    colors: [
-      { hex: '#FFB300' },
-      { hex: '#FF6D00' },
-      { hex: '#FF5252' },
-      { hex: '#E040FB' },
-      { hex: '#7C4DFF' },
-      { hex: '#40C4FF' },
-      { hex: '#1DE9B6' },
-      { hex: '#00E676' },
-      { hex: '#C6FF00' },
-      { hex: '#ECEFF1' }
-    ]
-  },
-  onInit() {
-    var self = this
-    storage.get({
-      key: 'sand_color',
-      default: '#FFB300',
-      success: function(val) {
-        if (val) self.selectedColor = val
-      }
-    })
-    storage.get({
-      key: 'vibro_enabled',
-      default: '1',
-      success: function(val) {
-        self.vibroEnabled = val !== '0'
-      }
-    })
-    storage.get({
-      key: 'keep_on',
-      default: '1',
-      success: function(val) {
-        self.keepOn = val !== '0'
-      }
-    })
-  },
-  buzz() {
-    if (!this.vibroEnabled) return
-    try {
-      vibrator.vibrate({ mode: 'short' })
-    } catch (e) {}
-  },
-  pickColor(hex) {
-    this.selectedColor = hex
-    storage.set({ key: 'sand_color', value: hex })
-    this.buzz()
-  },
-  toggleVibro() {
-    this.vibroEnabled = !this.vibroEnabled
-    storage.set({ key: 'vibro_enabled', value: this.vibroEnabled ? '1' : '0' })
-    this.buzz()
-  },
-  toggleKeepOn() {
-    this.keepOn = !this.keepOn
-    storage.set({ key: 'keep_on', value: this.keepOn ? '1' : '0' })
-    this.buzz()
-  },
-  goBack() {
-    this.buzz()
-    router.back()
+  export default {
+    private: {
+      selectedColor: '#FFB300',
+      vibroEnabled: true,
+      keepOn: true,
+      colors: [
+        { hex: '#FFB300' },
+        { hex: '#FF6D00' },
+        { hex: '#FF5252' },
+        { hex: '#E040FB' },
+        { hex: '#7C4DFF' },
+        { hex: '#40C4FF' },
+        { hex: '#1DE9B6' },
+        { hex: '#00E676' },
+        { hex: '#C6FF00' },
+        { hex: '#ECEFF1' }
+      ]
+    },
+    onInit() {
+      const self = this
+      storage.get({
+        key: 'sand_color',
+        default: '#FFB300',
+        success: function(val) {
+          if (val) self.selectedColor = val
+        }
+      })
+      storage.get({
+        key: 'vibro_enabled',
+        default: '1',
+        success: function(val) {
+          self.vibroEnabled = val !== '0'
+        }
+      })
+      storage.get({
+        key: 'keep_on',
+        default: '1',
+        success: function(val) {
+          self.keepOn = val !== '0'
+        }
+      })
+    },
+    buzz() {
+      if (!this.vibroEnabled) return
+      try {
+        vibrator.vibrate({ mode: 'short' })
+      } catch (e) {}
+    },
+    pickColor(hex) {
+      this.selectedColor = hex
+      storage.set({ key: 'sand_color', value: hex })
+      this.buzz()
+    },
+    toggleVibro() {
+      this.vibroEnabled = !this.vibroEnabled
+      storage.set({ key: 'vibro_enabled', value: this.vibroEnabled ? '1' : '0' })
+      this.buzz()
+    },
+    toggleKeepOn() {
+      this.keepOn = !this.keepOn
+      storage.set({ key: 'keep_on', value: this.keepOn ? '1' : '0' })
+      this.buzz()
+    },
+    goBack() {
+      this.buzz()
+      router.back()
+    }
   }
-}
 </script>
