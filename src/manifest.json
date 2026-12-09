@@ -1,17 +1,27 @@
 {
   "package": "com.custom.hourglass.band",
   "name": "Sand Clock",
-  "versionName": "2.0.1",
-  "versionCode": 11,
+  "versionName": "2.1.0",
+  "versionCode": 12,
   "minPlatformVersion": 1000,
   "icon": "/common/logo.png",
-  "deviceTypeList": ["band", "watch"],
+  "deviceTypeList": [
+    "band",
+    "watch"
+  ],
   "features": [
-    { "name": "system.router" },
-    { "name": "system.vibrator" },
-    { "name": "system.storage" },
-    { "name": "system.brightness" },
-    { "name": "system.notification" }
+    {
+      "name": "system.router"
+    },
+    {
+      "name": "system.vibrator"
+    },
+    {
+      "name": "system.storage"
+    },
+    {
+      "name": "system.brightness"
+    }
   ],
   "config": {
     "logLevel": "log",
