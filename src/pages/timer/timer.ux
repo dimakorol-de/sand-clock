@@ -1,11 +1,8 @@
 <template>
   <div class="page" style="padding-top: {{shiftY}}px; padding-left: {{shiftX}}px;" ontouchstart="onTouchStart" ontouchend="onTouchEnd">
-    <!-- Верхняя колба -->
     <div class="half-top">
       <div class="sand-top" style="height: {{topHeight}}px; width: {{topWidth}}px; background-color: {{sandColor}};"></div>
     </div>
-
-    <!-- Перегородка и горлышко -->
     <div class="divider-row">
       <div class="divider-wall"></div>
       <div class="divider-hole">
@@ -13,21 +10,15 @@
       </div>
       <div class="divider-wall"></div>
     </div>
-
-    <!-- Нижняя колба -->
     <div class="half-bottom">
       <div if="{{isRunning && remainingMs > 0}}" class="stream-fall" style="background-color: {{sandColor}};"></div>
       <div class="sand-mound" if="{{bottomHeight > 6 && !isFinished}}" style="width: {{moundWidth}}px; background-color: {{sandColor}};"></div>
       <div class="sand-bottom" style="height: {{bottomHeight}}px; background-color: {{sandColor}};"></div>
     </div>
-
-    <!-- Всплывающее окно с точным временем при тапе -->
     <div if="{{showDigits && !isHolding}}" class="time-overlay">
       <text class="time-text">{{formattedTime}}</text>
       <text if="{{statusHint !== ''}}" class="status-text">{{statusHint}}</text>
     </div>
-
-    <!-- Оверлей удержания для паузы / повтора -->
     <div if="{{isHolding}}" class="hold-overlay">
       <text class="hold-title">{{holdActionText}}</text>
       <div class="hold-bar-bg">
@@ -215,9 +206,7 @@
       this.applyAlwaysOnDim()
       if (this.isRunning && !this.isFinished) {
         this.syncTime()
-        if (!this.isFinished && !this.tickTimer) {
-          this.startLoop()
-        }
+        if (!this.isFinished && !this.tickTimer) this.startLoop()
       }
       this.startPixelShift()
     },
@@ -228,9 +217,7 @@
         clearInterval(this.tickTimer)
         this.tickTimer = null
       }
-      if (this.isRunning && !this.isFinished) {
-        this.scheduleAlarmTimer()
-      }
+      if (this.isRunning && !this.isFinished) this.scheduleAlarmTimer()
     },
     onDestroy() {
       this.cancelHold()
@@ -245,16 +232,12 @@
       storage.get({
         key: 'sand_color',
         default: '#FFB300',
-        success: function(val) {
-          if (val) self.sandColor = val
-        }
+        success: function(val) { if (val) self.sandColor = val }
       })
       storage.get({
         key: 'vibro_enabled',
         default: '1',
-        success: function(val) {
-          self.vibroEnabled = val !== '0'
-        }
+        success: function(val) { self.vibroEnabled = val !== '0' }
       })
       storage.get({
         key: 'keep_on',
@@ -270,40 +253,23 @@
       this.scheduleAlarmTimer()
     },
     applyAlwaysOnDim() {
-      try {
-        brightness.setKeepScreenOn({ keepScreenOn: this.keepOn })
-      } catch (e) {}
+      try { brightness.setKeepScreenOn({ keepScreenOn: this.keepOn }) } catch (e) {}
       if (this.keepOn && !this.showDigits && !this.isFinished) {
-        try {
-          brightness.setValue({ value: 5 })
-        } catch (e) {}
+        try { brightness.setValue({ value: 5 }) } catch (e) {}
       }
     },
     wakeScreenUp(level) {
-      try {
-        brightness.setKeepScreenOn({ keepScreenOn: true })
-      } catch (e1) {}
-      try {
-        brightness.setValue({ value: level || 160 })
-      } catch (e2) {}
+      try { brightness.setKeepScreenOn({ keepScreenOn: true }) } catch (e1) {}
+      try { brightness.setValue({ value: level || 160 }) } catch (e2) {}
     },
     restoreNormalScreen() {
-      try {
-        brightness.setKeepScreenOn({ keepScreenOn: false })
-      } catch (e1) {}
-      try {
-        brightness.setMode({ mode: 1 })
-      } catch (e2) {}
+      try { brightness.setKeepScreenOn({ keepScreenOn: false }) } catch (e1) {}
+      try { brightness.setMode({ mode: 1 }) } catch (e2) {}
     },
     startPixelShift() {
       const self = this
       this.stopPixelShift()
-      const offsets = [
-        { x: 0, y: 0 },
-        { x: 2, y: 1 },
-        { x: 0, y: 2 },
-        { x: -2, y: 1 }
-      ]
+      const offsets = [{ x: 0, y: 0 }, { x: 2, y: 1 }, { x: 0, y: 2 }, { x: -2, y: 1 }]
       let step = 0
       this.shiftTimer = setInterval(function() {
         step = (step + 1) % offsets.length
@@ -328,9 +294,7 @@
         this.completeTimer()
         return
       }
-      this.alarmTimer = setTimeout(function() {
-        self.completeTimer()
-      }, left)
+      this.alarmTimer = setTimeout(function() { self.completeTimer() }, left)
     },
     clearAlarmTimer() {
       if (this.alarmTimer) {
@@ -343,10 +307,7 @@
         notification.show({
           contentTitle: 'Sand Clock',
           contentText: 'Время вышло!',
-          clickAction: {
-            bundleName: 'com.custom.hourglass.band',
-            uri: '/pages/timer'
-          }
+          clickAction: { bundleName: 'com.custom.hourglass.band', uri: '/pages/timer' }
         })
       } catch (e) {}
     },
@@ -369,9 +330,8 @@
     syncTime() {
       if (!this.isRunning || this.isFinished) return
       const left = this.endTimestamp - Date.now()
-      if (left <= 0) {
-        this.completeTimer()
-      } else {
+      if (left <= 0) this.completeTimer()
+      else {
         this.remainingMs = left
         this.updateVisuals()
       }
@@ -379,29 +339,24 @@
     startLoop() {
       const self = this
       if (this.tickTimer) clearInterval(this.tickTimer)
-      this.tickTimer = setInterval(function() {
-        self.syncTime()
-      }, 250)
+      this.tickTimer = setInterval(function() { self.syncTime() }, 250)
     },
     updateVisuals() {
       const ratio = this.totalMs > 0 ? this.remainingMs / this.totalMs : 0
-      const maxSand = 254this.topHeight = Math.round(maxSand * ratio)
-this.bottomHeight = Math.round(maxSand * (1 - ratio))
-if (this.topHeight < 48 && this.topHeight > 0) {
-this.topWidth = Math.max(44, Math.round(212 * (this.topHeight / 48)))
-} else {
-this.topWidth = 212
-}
-this.moundWidth = Math.min(140, 36 + Math.round(this.bottomHeight * 0.6))
-const totalSeconds = Math.ceil(this.remainingMs / 1000)
+      const maxSand = 254
+      this.topHeight = Math.round(maxSand * ratio)
+      this.bottomHeight = Math.round(maxSand * (1 - ratio))
+      if (this.topHeight < 48 && this.topHeight > 0) {
+        this.topWidth = Math.max(44, Math.round(212 * (this.topHeight / 48)))
+      } else {
+        this.topWidth = 212
+      }
+      this.moundWidth = Math.min(140, 36 + Math.round(this.bottomHeight * 0.6))
+      const totalSeconds = Math.ceil(this.remainingMs / 1000)
 const h = Math.floor(totalSeconds / 3600)
 const m = Math.floor((totalSeconds % 3600) / 60)
 const s = totalSeconds % 60
-if (h > 0) {
-this.formattedTime = this.pad(h) + ':' + this.pad(m) + ':' + this.pad(s)
-} else {
-this.formattedTime = this.pad(m) + ':' + this.pad(s)
-}
+this.formattedTime = h > 0 ? this.pad(h) + ':' + this.pad(m) + ':' + this.pad(s) : this.pad(m) + ':' + this.pad(s)
 if (this.isFinished) this.statusHint = 'Готово'
 else if (this.isRunning) this.statusHint = ''
 else this.statusHint = 'Пауза'
@@ -436,9 +391,7 @@ self.togglePause()
 onTouchEnd() {
 const elapsed = Date.now() - this.holdStartTime
 this.cancelHold()
-if (!this.holdCompleted && elapsed < 350) {
-this.revealTime()
-}
+if (!this.holdCompleted && elapsed < 350) this.revealTime()
 },
 cancelHold() {
 if (this.holdTimer) {
@@ -502,17 +455,11 @@ this.scheduleAlarmTimer()
 },
 shortBuzz() {
 if (!this.vibroEnabled) return
-try {
-vibrator.vibrate({ mode: 'short' })
-} catch (e) {}
+try { vibrator.vibrate({ mode: 'short' }) } catch (e) {}
 },
 triggerOneStrongPulse() {
-try {
-vibrator.vibrate({ mode: 'long' })
-} catch (e1) {}
-try {
-vibrator.vibrate({ mode: 'short' })
-} catch (e2) {}
+try { vibrator.vibrate({ mode: 'long' }) } catch (e1) {}
+try { vibrator.vibrate({ mode: 'short' }) } catch (e2) {}
 },
 finishBuzz() {
 if (!this.vibroEnabled) return
