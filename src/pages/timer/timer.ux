@@ -376,14 +376,11 @@
       this.topHeight = Math.round(maxSand * ratio)
       this.bottomHeight = Math.round(maxSand * (1 - ratio))
 
-      // Плавное сужение верхнего слоя к горлышку в конце
       if (this.topHeight < 48 && this.topHeight > 0) {
         this.topWidth = Math.max(44, Math.round(212 * (this.topHeight / 48)))
       } else {
         this.topWidth = 212
-      }
-// Ширина горки песка внизу
-this.moundWidth = Math.min(140, 36 + Math.round(this.bottomHeight * 0.6))
+      }this.moundWidth = Math.min(140, 36 + Math.round(this.bottomHeight * 0.6))
 const totalSeconds = Math.ceil(this.remainingMs / 1000)
 const h = Math.floor(totalSeconds / 3600)
 const m = Math.floor((totalSeconds % 3600) / 60)
@@ -514,3 +511,4 @@ setTimeout(function() { self.triggerOneStrongPulse() }, 1100)
 setTimeout(function() { self.triggerOneStrongPulse() }, 1650)
 }
 }
+
