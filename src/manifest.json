@@ -1,8 +1,8 @@
 {
   "package": "com.custom.hourglass.band",
   "name": "Sand Clock",
-  "versionName": "2.1.1",
-  "versionCode": 13,
+  "versionName": "2.1.3",
+  "versionCode": 15,
   "minPlatformVersion": 1000,
   "icon": "/common/logo.png",
   "deviceTypeList": [
@@ -21,9 +21,6 @@
     },
     {
       "name": "system.brightness"
-    },
-    {
-      "name": "system.notification"
     }
   ],
   "config": {
