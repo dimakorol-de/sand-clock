@@ -8,15 +8,25 @@
 
     <div class="custom-box">
       <div class="picker-col">
-        <div class="step-btn" onclick="changeHour(1)"><text class="step-txt">+</text></div>
+        <div class="step-btn" ontouchstart="startRepeat('hour', 1)" ontouchend="stopRepeat" ontouchcancel="stopRepeat">
+          <text class="step-txt">+</text>
+        </div>
         <text class="val-txt">{{pad(customHours)}}</text>
-        <div class="step-btn" onclick="changeHour(-1)"><text class="step-txt">−</text></div>
+        <div class="step-btn" ontouchstart="startRepeat('hour', -1)" ontouchend="stopRepeat" ontouchcancel="stopRepeat">
+          <text class="step-txt">−</text>
+        </div>
       </div>
+
       <text class="colon">:</text>
+
       <div class="picker-col">
-        <div class="step-btn" onclick="changeMin(1)"><text class="step-txt">+</text></div>
+        <div class="step-btn" ontouchstart="startRepeat('min', 1)" ontouchend="stopRepeat" ontouchcancel="stopRepeat">
+          <text class="step-txt">+</text>
+        </div>
         <text class="val-txt">{{pad(customMinutes)}}</text>
-        <div class="step-btn" onclick="changeMin(-1)"><text class="step-txt">−</text></div>
+        <div class="step-btn" ontouchstart="startRepeat('min', -1)" ontouchend="stopRepeat" ontouchcancel="stopRepeat">
+          <text class="step-txt">−</text>
+        </div>
       </div>
     </div>
 
@@ -122,110 +132,136 @@
 </style>
 
 <script>
-import router from '@system.router'
-import storage from '@system.storage'
-import vibrator from '@system.vibrator'
+  import router from '@system.router'
+  import storage from '@system.storage'
+  import vibrator from '@system.vibrator'
 
-export default {
-  private: {
-    customHours: 0,
-    customMinutes: 5,
-    sandColor: '#FFB300',
-    vibroEnabled: true,
-    presets: [
-      { label: '1 мин', sec: 60 },
-      { label: '5 мин', sec: 300 },
-      { label: '15 мин', sec: 900 },
-      { label: '30 мин', sec: 1800 }
-    ]
-  },
-  onInit() {
-    var self = this
-    storage.get({
-      key: 'custom_hours',
-      default: '0',
-      success: function(val) {
-        var parsed = parseInt(val, 10)
-        if (!isNaN(parsed) && parsed >= 0 && parsed <= 23) {
-          self.customHours = parsed
+  export default {
+    private: {
+      customHours: 0,
+      customMinutes: 5,
+      sandColor: '#FFB300',
+      vibroEnabled: true,
+      repeatDelayTimer: null,
+      repeatIntervalTimer: null,
+      presets: [
+        { label: '1 мин', sec: 60 },
+        { label: '5 мин', sec: 300 },
+        { label: '15 мин', sec: 900 },
+        { label: '30 мин', sec: 1800 }
+      ]
+    },
+    onInit() {
+      const self = this
+      storage.get({
+        key: 'custom_hours',
+        default: '0',
+        success: function(val) {
+          const parsed = parseInt(val, 10)
+          if (!isNaN(parsed) && parsed >= 0 && parsed <= 23) self.customHours = parsed
         }
-      }
-    })
-    storage.get({
-      key: 'custom_minutes',
-      default: '5',
-      success: function(val) {
-        var parsed = parseInt(val, 10)
-        if (!isNaN(parsed) && parsed >= 0 && parsed <= 59) {
-          self.customMinutes = parsed
+      })
+      storage.get({
+        key: 'custom_minutes',
+        default: '5',
+        success: function(val) {
+          const parsed = parseInt(val, 10)
+          if (!isNaN(parsed) && parsed >= 0 && parsed <= 59) self.customMinutes = parsed
         }
+      })
+    },
+    onShow() {
+      this.loadPrefs()
+    },
+    onHide() {
+      this.stopRepeat()
+    },
+    onDestroy() {
+      this.stopRepeat()
+    },
+    loadPrefs() {
+      const self = this
+      storage.get({
+        key: 'sand_color',
+        default: '#FFB300',
+        success: function(val) {
+          if (val) self.sandColor = val
+        }
+      })
+      storage.get({
+        key: 'vibro_enabled',
+        default: '1',
+        success: function(val) {
+          self.vibroEnabled = val !== '0'
+        }
+      })
+    },
+    pad(n) {
+      return n < 10 ? '0' + n : '' + n
+    },
+    buzz() {
+      if (!this.vibroEnabled) return
+      try {
+        vibrator.vibrate({ mode: 'short' })
+      } catch (e) {}
+    },
+    startRepeat(type, delta) {
+      const self = this
+      this.stopRepeat()
+      if (type === 'hour') this.changeHour(delta)
+      else this.changeMin(delta)
+
+      this.repeatDelayTimer = setTimeout(function() {
+        self.repeatIntervalTimer = setInterval(function() {
+          if (type === 'hour') self.changeHour(delta)
+          else self.changeMin(delta * 5)
+        }, 160)
+      }, 420)
+    },
+    stopRepeat() {
+      if (this.repeatDelayTimer) {
+        clearTimeout(this.repeatDelayTimer)
+        this.repeatDelayTimer = null
       }
-    })
-  },
-  onShow() {
-    this.loadPrefs()
-  },
-  loadPrefs() {
-    var self = this
-    storage.get({
-      key: 'sand_color',
-      default: '#FFB300',
-      success: function(val) {
-        if (val) self.sandColor = val
+      if (this.repeatIntervalTimer) {
+        clearInterval(this.repeatIntervalTimer)
+        this.repeatIntervalTimer = null
       }
-    })
-    storage.get({
-      key: 'vibro_enabled',
-      default: '1',
-      success: function(val) {
-        self.vibroEnabled = val !== '0'
-      }
-    })
-  },
-  pad(n) {
-    return n < 10 ? '0' + n : '' + n
-  },
-  buzz() {
-    if (!this.vibroEnabled) return
-    try {
-      vibrator.vibrate({ mode: 'short' })
-    } catch (e) {}
-  },
-  changeHour(delta) {
-    var next = this.customHours + delta
-    if (next > 23) next = 0
-    if (next < 0) next = 23
-    this.customHours = next
-    storage.set({ key: 'custom_hours', value: '' + next })
-    this.buzz()
-  },
-  changeMin(delta) {
-    var next = this.customMinutes + delta
-    if (next > 59) next = 0
-    if (next < 0) next = 59
-    this.customMinutes = next
-    storage.set({ key: 'custom_minutes', value: '' + next })
-    this.buzz()
-  },
-  startPreset(sec) {
-    this.buzz()
-    router.push({
-      uri: '/pages/timer',
-      params: { totalSec: '' + sec }
-    })
-  },
-  startCustom() {
-    var total = this.customHours * 3600 + this.customMinutes * 60
-    if (total <= 0) total = 60
-    this.buzz()
-    router.push({
-      uri: '/pages/timer',
-      params: { totalSec: '' + total }
-    })
-  },
-  openSettings() {
-    this.buzz()
-    router.push({ uri: '/pages/settings' })
+    },
+    changeHour(delta) {
+      let next = this.customHours + delta
+      if (next > 23) next = 0
+      if (next < 0) next = 23
+      this.customHours = next
+      storage.set({ key: 'custom_hours', value: '' + next })
+      this.buzz()
+    },
+    changeMin(delta) {
+      let next = (this.customMinutes + delta) % 60
+      if (next < 0) next += 60
+      this.customMinutes = next
+      storage.set({ key: 'custom_minutes', value: '' + next })
+      this.buzz()
+    },
+    startPreset(sec) {
+      this.buzz()
+      router.push({
+        uri: '/pages/timer',
+        params: { totalSec: '' + sec }
+      })
+    },
+    startCustom() {
+      let total = this.customHours * 3600 + this.customMinutes * 60
+      if (total <= 0) total = 60
+      this.buzz()
+      router.push({
+        uri: '/pages/timer',
+        params: { totalSec: '' + total }
+      })
+    },
+    openSettings() {
+      this.buzz()
+      router.push({ uri: '/pages/settings' })
+    }
   }
-}
 </script>
