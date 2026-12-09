@@ -168,6 +168,7 @@
   import vibrator from '@system.vibrator'
   import brightness from '@system.brightness'
   import storage from '@system.storage'
+  import notification from '@system.notification'
 
   export default {
     protected: {
@@ -227,7 +228,6 @@
         clearInterval(this.tickTimer)
         this.tickTimer = null
       }
-      this.restoreNormalScreen()
       if (this.isRunning && !this.isFinished) {
         this.scheduleAlarmTimer()
       }
@@ -329,14 +329,26 @@
         return
       }
       this.alarmTimer = setTimeout(function() {
-        self.syncTime()
-      }, left + 40)
+        self.completeTimer()
+      }, left)
     },
     clearAlarmTimer() {
       if (this.alarmTimer) {
         clearTimeout(this.alarmTimer)
         this.alarmTimer = null
       }
+    },
+    sendSystemAlert() {
+      try {
+        notification.show({
+          contentTitle: 'Sand Clock',
+          contentText: 'Время вышло!',
+          clickAction: {
+            bundleName: 'com.custom.hourglass.band',
+            uri: '/pages/timer'
+          }
+        })
+      } catch (e) {}
     },
     completeTimer() {
       if (this.isFinished) return
@@ -351,6 +363,7 @@
       this.showDigits = true
       this.updateVisuals()
       this.wakeScreenUp(220)
+      this.sendSystemAlert()
       this.finishBuzz()
     },
     syncTime() {
@@ -372,15 +385,14 @@
     },
     updateVisuals() {
       const ratio = this.totalMs > 0 ? this.remainingMs / this.totalMs : 0
-      const maxSand = 254
-      this.topHeight = Math.round(maxSand * ratio)
-      this.bottomHeight = Math.round(maxSand * (1 - ratio))
-
-      if (this.topHeight < 48 && this.topHeight > 0) {
-        this.topWidth = Math.max(44, Math.round(212 * (this.topHeight / 48)))
-      } else {
-        this.topWidth = 212
-      }this.moundWidth = Math.min(140, 36 + Math.round(this.bottomHeight * 0.6))
+      const maxSand = 254this.topHeight = Math.round(maxSand * ratio)
+this.bottomHeight = Math.round(maxSand * (1 - ratio))
+if (this.topHeight < 48 && this.topHeight > 0) {
+this.topWidth = Math.max(44, Math.round(212 * (this.topHeight / 48)))
+} else {
+this.topWidth = 212
+}
+this.moundWidth = Math.min(140, 36 + Math.round(this.bottomHeight * 0.6))
 const totalSeconds = Math.ceil(this.remainingMs / 1000)
 const h = Math.floor(totalSeconds / 3600)
 const m = Math.floor((totalSeconds % 3600) / 60)
@@ -496,7 +508,7 @@ vibrator.vibrate({ mode: 'short' })
 },
 triggerOneStrongPulse() {
 try {
-vibrator.vibrate({ duration: 450 })
+vibrator.vibrate({ mode: 'long' })
 } catch (e1) {}
 try {
 vibrator.vibrate({ mode: 'short' })
@@ -506,9 +518,8 @@ finishBuzz() {
 if (!this.vibroEnabled) return
 const self = this
 this.triggerOneStrongPulse()
-setTimeout(function() { self.triggerOneStrongPulse() }, 550)
-setTimeout(function() { self.triggerOneStrongPulse() }, 1100)
-setTimeout(function() { self.triggerOneStrongPulse() }, 1650)
+setTimeout(function() { self.triggerOneStrongPulse() }, 600)
+setTimeout(function() { self.triggerOneStrongPulse() }, 1200)
+setTimeout(function() { self.triggerOneStrongPulse() }, 1800)
 }
 }
-
