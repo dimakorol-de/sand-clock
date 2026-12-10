@@ -14,7 +14,15 @@
     </div>
 
     <div class="toggle-btn" onclick="toggleVibro">
-      <text class="toggle-txt">Вибрация: {{vibroEnabled ? 'ВКЛ' : 'ВЫКЛ'}}</text>
+      <text class="toggle-txt">Вибро: {{vibroLabel}}</text>
+    </div>
+
+    <div class="toggle-btn" onclick="toggleLoop">
+      <text class="toggle-txt">Повторы: {{loopMode ? 'ВКЛ' : 'ВЫКЛ'}}</text>
+    </div>
+
+    <div class="toggle-btn" onclick="toggleCountdown">
+      <text class="toggle-txt">Отсчёт 3-2-1: {{countdownBuzz ? 'ВКЛ' : 'ВЫКЛ'}}</text>
     </div>
 
     <div class="back-btn" onclick="goBack">
@@ -23,21 +31,20 @@
 
     <div class="about-box">
       <text class="about-title">О приложении</text>
-      <text class="about-app">Sand Clock v3.0.0</text>
+      <text class="about-app">Sand Clock v3.1.0</text>
       <text class="about-line">Разработчик:</text>
       <text class="about-author">Александр Солдатов</text>
       <text class="about-date">10.12.2026</text>
     </div>
   </div>
 </template>
-
 <style>
-  .page { width: 212px; flex-direction: column; align-items: center; background-color: #000000; padding-top: 32px; padding-bottom: 44px; padding-left: 12px; padding-right: 12px; }
-  .palette { width: 188px; flex-direction: row; flex-wrap: wrap; justify-content: space-between; margin-bottom: 14px; }
+  .page { width: 212px; flex-direction: column; align-items: center; background-color: #000000; padding-top: 28px; padding-bottom: 44px; padding-left: 12px; padding-right: 12px; }
+  .palette { width: 188px; flex-direction: row; flex-wrap: wrap; justify-content: space-between; margin-bottom: 12px; }
   .swatch { width: 32px; height: 32px; border-radius: 16px; margin-bottom: 8px; border: 2px solid #000000; }
   .swatch-active { border: 3px solid #ffffff; }
-  .toggle-btn { width: 188px; height: 46px; background-color: #161618; border-radius: 23px; justify-content: center; align-items: center; margin-bottom: 10px; }
-  .toggle-txt { font-size: 15px; color: #ffffff; }
+  .toggle-btn { width: 188px; height: 44px; background-color: #161618; border-radius: 22px; justify-content: center; align-items: center; margin-bottom: 8px; }
+  .toggle-txt { font-size: 14px; color: #ffffff; }
   .back-btn { width: 188px; height: 46px; background-color: #2c2c2e; border-radius: 23px; justify-content: center; align-items: center; margin-top: 4px; margin-bottom: 16px; }
   .back-txt { font-size: 17px; color: #ffffff; font-weight: bold; }
   .about-box { width: 188px; background-color: #111113; border-radius: 18px; padding-top: 12px; padding-bottom: 12px; padding-left: 10px; padding-right: 10px; flex-direction: column; align-items: center; }
@@ -56,8 +63,11 @@
   export default {
     private: {
       selectedColor: '#FFB300',
-      vibroEnabled: true,
+      vibroLevel: 2,
+      vibroLabel: 'СИЛЬНАЯ',
       pixelMode: true,
+      loopMode: false,
+      countdownBuzz: false,
       colors: [
         { hex: '#FFB300' }, { hex: '#FFD54F' }, { hex: '#FF6D00' }, { hex: '#FF7043' }, { hex: '#FF5252' },
         { hex: '#FF4081' }, { hex: '#E040FB' }, { hex: '#B388FF' }, { hex: '#7C4DFF' }, { hex: '#536DFE' },
@@ -68,13 +78,38 @@
     onInit() {
       const self = this
       storage.get({ key: 'sand_color', default: '#FFB300', success: function(v) { if (v) self.selectedColor = v } })
-      storage.get({ key: 'vibro_enabled', default: '1', success: function(v) { self.vibroEnabled = v !== '0' } })
+      storage.get({
+        key: 'vibro_level', default: '2',
+        success: function(v) {
+          const n = parseInt(v, 10)
+          self.vibroLevel = isNaN(n) ? 2 : n
+          self.updateVibroLabel()
+        }
+      })
       storage.get({ key: 'pixel_mode', default: '1', success: function(v) { self.pixelMode = v !== '0' } })
+      storage.get({ key: 'loop_mode', default: '0', success: function(v) { self.loopMode = v === '1' } })
+      storage.get({ key: 'countdown_buzz', default: '0', success: function(v) { self.countdownBuzz = v === '1' } })
     },
-    buzz() { if (this.vibroEnabled) try { vibrator.vibrate({ mode: 'short' }) } catch (e) {} },
+    updateVibroLabel() {
+      if (this.vibroLevel === 2) this.vibroLabel = 'СИЛЬНАЯ'
+      else if (this.vibroLevel === 1) this.vibroLabel = 'МЯГКАЯ'
+      else this.vibroLabel = 'ВЫКЛ'
+    },
+    buzz() {
+      if (this.vibroLevel <= 0) return
+      try { vibrator.vibrate({ mode: 'short' }) } catch (e) {}
+    },
     pickColor(hex) { this.selectedColor = hex; storage.set({ key: 'sand_color', value: hex }); this.buzz() },
     toggleMode() { this.pixelMode = !this.pixelMode; storage.set({ key: 'pixel_mode', value: this.pixelMode ? '1' : '0' }); this.buzz() },
-    toggleVibro() { this.vibroEnabled = !this.vibroEnabled; storage.set({ key: 'vibro_enabled', value: this.vibroEnabled ? '1' : '0' }); this.buzz() },
+    toggleVibro() {
+      this.vibroLevel = (this.vibroLevel + 2) % 3
+      this.updateVibroLabel()
+      storage.set({ key: 'vibro_level', value: '' + this.vibroLevel })
+      storage.set({ key: 'vibro_enabled', value: this.vibroLevel > 0 ? '1' : '0' })
+      this.buzz()
+    },
+    toggleLoop() { this.loopMode = !this.loopMode; storage.set({ key: 'loop_mode', value: this.loopMode ? '1' : '0' }); this.buzz() },
+    toggleCountdown() { this.countdownBuzz = !this.countdownBuzz; storage.set({ key: 'countdown_buzz', value: this.countdownBuzz ? '1' : '0' }); this.buzz() },
     goBack() { this.buzz(); router.back() }
   }
 </script>
