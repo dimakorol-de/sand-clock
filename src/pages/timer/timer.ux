@@ -33,9 +33,15 @@
     </div>
 
     <div if="{{showExitMenu}}" class="menu-overlay">
-      <text class="menu-title">Меню таймера</text>
+      <text class="menu-title">Меню</text>
       <div class="menu-btn" style="background-color: {{sandColor}};" onclick="closeExitMenu">
         <text class="menu-btn-dark">Продолжить</text>
+      </div>
+      <div if="{{!isFinished}}" class="menu-btn" onclick="addOneMinute">
+        <text class="menu-btn-light">+1 минута</text>
+      </div>
+      <div class="menu-btn" onclick="enableLock">
+        <text class="menu-btn-light">Замок экрана</text>
       </div>
       <div class="menu-btn" onclick="restartFromMenu">
         <text class="menu-btn-light">Заново</text>
@@ -45,7 +51,8 @@
       </div>
     </div>
   </div>
-</template><style>
+</template>
+<style>
   .page { width: 212px; height: 520px; background-color: #000000; position: relative; }
   .clock-wrap { width: 212px; height: 520px; flex-direction: column; align-items: center; justify-content: space-between; }
   .half-top { width: 212px; height: 254px; flex-direction: column; justify-content: flex-end; align-items: center; }
@@ -62,16 +69,16 @@
   .time-overlay { width: 184px; height: 84px; position: absolute; top: 218px; left: 14px; background-color: rgba(0, 0, 0, 0.88); border-radius: 20px; border: 1px solid #3a3a3c; flex-direction: column; justify-content: center; align-items: center; }
   .time-text { font-size: 30px; font-weight: bold; color: #ffffff; }
   .status-text { font-size: 13px; color: #aeaeb2; margin-top: 2px; }
-  .hold-overlay { width: 176px; height: 84px; position: absolute; top: 218px; left: 18px; background-color: rgba(0, 0, 0, 0.90); border-radius: 20px; border: 1px solid #ffffff; flex-direction: column; justify-content: center; align-items: center; }
-  .hold-title { font-size: 18px; font-weight: bold; color: #ffffff; margin-bottom: 10px; }
+  .hold-overlay { width: 180px; height: 84px; position: absolute; top: 218px; left: 16px; background-color: rgba(0, 0, 0, 0.90); border-radius: 20px; border: 1px solid #ffffff; flex-direction: column; justify-content: center; align-items: center; }
+  .hold-title { font-size: 17px; font-weight: bold; color: #ffffff; margin-bottom: 10px; }
   .hold-bar-bg { width: 132px; height: 8px; background-color: #2c2c2e; border-radius: 4px; flex-direction: row; justify-content: flex-start; }
   .hold-bar-fill { height: 8px; border-radius: 4px; }
   .menu-overlay { width: 212px; height: 520px; position: absolute; top: 0px; left: 0px; background-color: rgba(0, 0, 0, 0.94); flex-direction: column; justify-content: center; align-items: center; padding-left: 16px; padding-right: 16px; }
-  .menu-title { font-size: 18px; font-weight: bold; color: #ffffff; margin-bottom: 22px; }
-  .menu-btn { width: 180px; height: 48px; background-color: #1c1c1e; border-radius: 24px; justify-content: center; align-items: center; margin-bottom: 12px; }
-  .menu-exit { background-color: #2c1517; margin-top: 6px; }
+  .menu-title { font-size: 18px; font-weight: bold; color: #ffffff; margin-bottom: 16px; }
+  .menu-btn { width: 180px; height: 44px; background-color: #1c1c1e; border-radius: 22px; justify-content: center; align-items: center; margin-bottom: 10px; }
+  .menu-exit { background-color: #2c1517; margin-top: 4px; }
   .menu-btn-dark { font-size: 16px; font-weight: bold; color: #000000; }
-  .menu-btn-light { font-size: 16px; color: #ffffff; }
+  .menu-btn-light { font-size: 15px; color: #ffffff; }
   .menu-btn-red { font-size: 16px; font-weight: bold; color: #ff453a; }
 </style>
 <script>
@@ -83,9 +90,9 @@
   export default {
     protected: { totalSec: '300' },
     private: {
-      sandColor: '#FFB300', vibroEnabled: true, pixelMode: true,
-      totalMs: 300000, remainingMs: 300000, endTimestamp: 0,
-      isRunning: true, isFinished: false, showDigits: false, showExitMenu: false,
+      sandColor: '#FFB300', vibroLevel: 2, pixelMode: true, loopMode: false, countdownBuzz: false,
+      totalMs: 300000, remainingMs: 300000, endTimestamp: 0, roundCount: 1, lastCountdownSec: -1,
+      isRunning: true, isFinished: false, showDigits: false, showExitMenu: false, isLocked: false,
       isBlackout: false, dotX: 105, dotY: 260, shiftX: 0, shiftY: 0,
       topHeight: 254, topWidth: 212, bottomHeight: 0, moundWidth: 40,
       formattedTime: '05:00', statusHint: '',
@@ -112,10 +119,8 @@
       if (this.isRunning || this.isFinished) this.setNormalBrightness(this.isBlackout ? 25 : 65)
     },
     onBackPress() {
-      if (this.showExitMenu) {
-        this.closeExitMenu()
-        return true
-      }
+      if (this.isLocked) return true
+      if (this.showExitMenu) { this.closeExitMenu(); return true }
       this.openExitMenu()
       return true
     },
@@ -133,21 +138,18 @@
     loadSettingsAndStart() {
       const self = this
       storage.get({ key: 'sand_color', default: '#FFB300', success: function(v) { if (v) self.sandColor = v } })
-      storage.get({ key: 'vibro_enabled', default: '1', success: function(v) { self.vibroEnabled = v !== '0' } })
+      storage.get({ key: 'vibro_level', default: '2', success: function(v) { const n = parseInt(v, 10); self.vibroLevel = isNaN(n) ? 2 : n } })
+      storage.get({ key: 'loop_mode', default: '0', success: function(v) { self.loopMode = v === '1' } })
+      storage.get({ key: 'countdown_buzz', default: '0', success: function(v) { self.countdownBuzz = v === '1' } })
       storage.get({
         key: 'pixel_mode', default: '1',
-        success: function(v) {
-          self.pixelMode = v !== '0'
-          self.resetIdleTimer()
-        }
+        success: function(v) { self.pixelMode = v !== '0'; self.resetIdleTimer() }
       })
       this.updateVisuals()
       this.startLoop()
       this.startShiftLoop()
       this.keepAliveTimer = setInterval(function() {
-        if (self.isRunning || self.isFinished) {
-          self.setNormalBrightness(self.isBlackout ? 25 : 65)
-        }
+        if (self.isRunning || self.isFinished) self.setNormalBrightness(self.isBlackout ? 25 : 65)
       }, 5000)
     },
     setNormalBrightness(val) {
@@ -172,9 +174,7 @@
       this.setNormalBrightness(65)
       if (!this.pixelMode || !this.isRunning || this.isFinished || this.showExitMenu) return
       this.idleTimer = setTimeout(function() {
-        if (self.pixelMode && self.isRunning && !self.isFinished && !self.isHolding && !self.showExitMenu) {
-          self.enterBlackout()
-        }
+        if (self.pixelMode && self.isRunning && !self.isFinished && !self.isHolding && !self.showExitMenu) self.enterBlackout()
       }, 5000)
     },
     enterBlackout() {
@@ -195,12 +195,22 @@
       this.dotY = 50 + Math.floor(Math.random() * 420)
     },
     completeTimer() {
+      if (this.loopMode) {
+        this.roundCount += 1
+        this.lastCountdownSec = -1
+        this.remainingMs = this.totalMs
+        this.endTimestamp = Date.now() + this.totalMs
+        this.updateVisuals()
+        this.roundBuzz()
+        return
+      }
       if (this.isFinished) return
       if (this.tickTimer) { clearInterval(this.tickTimer); this.tickTimer = null }
       if (this.idleTimer) { clearTimeout(this.idleTimer); this.idleTimer = null }
       if (this.hideDigitsTimer) { clearTimeout(this.hideDigitsTimer); this.hideDigitsTimer = null }
       this.exitBlackout()
       this.showExitMenu = false
+      this.isLocked = false
       this.remainingMs = 0
       this.isRunning = false
       this.isFinished = true
@@ -212,11 +222,14 @@
     syncTime() {
       if (!this.isRunning || this.isFinished) return
       const left = this.endTimestamp - Date.now()
-      if (left <= 0) this.completeTimer()
-      else {
-        this.remainingMs = left
-        if (!this.isBlackout) this.updateVisuals()
+      if (left <= 0) { this.completeTimer(); return }
+      this.remainingMs = left
+      const secLeft = Math.ceil(left / 1000)
+      if (this.countdownBuzz && secLeft <= 3 && secLeft >= 1 && secLeft !== this.lastCountdownSec) {
+        this.lastCountdownSec = secLeft
+        this.shortBuzz()
       }
+      if (!this.isBlackout) this.updateVisuals()
     },
     startLoop() {
       const self = this
@@ -234,7 +247,10 @@
       const m = Math.floor((sec % 3600) / 60)
       const s = sec % 60
       this.formattedTime = h > 0 ? this.pad(h) + ':' + this.pad(m) + ':' + this.pad(s) : this.pad(m) + ':' + this.pad(s)
-      this.statusHint = this.isFinished ? 'Готово' : (this.isRunning ? '' : 'Пауза')
+      if (this.isFinished) this.statusHint = 'Готово'
+      else if (!this.isRunning) this.statusHint = 'Пауза'
+      else if (this.loopMode && this.roundCount > 1) this.statusHint = 'Круг ' + this.roundCount
+      else this.statusHint = ''
     },
     pad(n) { return n < 10 ? '0' + n : '' + n },
     onTouchStart(e) {
@@ -244,7 +260,11 @@
       this.touchStartTime = Date.now()
       this.touchStartX = (e && e.touches && e.touches[0]) ? e.touches[0].clientX : 0
       this.holdBarWidth = 0
-      this.holdActionText = this.isFinished ? 'Повтор' : (this.isRunning ? 'Пауза' : 'Старт')
+      if (this.isLocked) this.holdActionText = 'Снять замок'
+      else if (this.isFinished) this.holdActionText = 'Повтор'
+      else if (this.isRunning) this.holdActionText = 'Пауза'
+      else this.holdActionText = 'Старт'
+      const holdTarget = this.isLocked ? 1400 : 650
       if (this.holdTimer) clearInterval(this.holdTimer)
       this.holdTimer = setInterval(function() {
         const el = Date.now() - self.touchStartTime
@@ -252,9 +272,19 @@
           self.exitBlackout()
           self.setNormalBrightness(65)
           self.isHolding = true
-          self.holdBarWidth = Math.round(132 * Math.min(1, (el - 160) / 490))
+          self.holdBarWidth = Math.round(132 * Math.min(1, (el - 160) / (holdTarget - 160)))
         }
-        if (el >= 650) { self.holdCompleted = true; self.cancelHold(); self.togglePause() }
+        if (el >= holdTarget) {
+          self.holdCompleted = true
+          self.cancelHold()
+          if (self.isLocked) {
+            self.isLocked = false
+            self.shortBuzz()
+            if (self.isRunning) self.resetIdleTimer()
+          } else {
+            self.togglePause()
+          }
+        }
       }, 50)
     },
     onTouchEnd(e) {
@@ -263,10 +293,19 @@
       const endX = (e && e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientX : this.touchStartX
       const diffX = endX - this.touchStartX
       this.cancelHold()
-      if (!this.holdCompleted && diffX > 55) {
-        this.openExitMenu()
+      if (this.isLocked) {
+        if (!this.holdCompleted && el < 350) {
+          this.exitBlackout()
+          this.setNormalBrightness(65)
+          this.syncTime()
+          this.updateVisuals()
+          this.statusHint = 'Замок'
+          this.showDigitsFor3Sec()
+          if (this.isRunning) this.resetIdleTimer()
+        }
         return
       }
+      if (!this.holdCompleted && diffX > 55) { this.openExitMenu(); return }
       if (!this.holdCompleted && el < 350) this.onShortTap()
     },
     onTouchCancel() {
@@ -279,7 +318,6 @@
       this.holdBarWidth = 0
     },
     onShortTap() {
-      const self = this
       if (this.isFinished) return
       if (this.isBlackout) {
         this.syncTime()
@@ -305,9 +343,7 @@
       this.showDigits = true
       if (this.hideDigitsTimer) clearTimeout(this.hideDigitsTimer)
       if (this.isRunning) {
-        this.hideDigitsTimer = setTimeout(function() {
-          self.showDigits = false
-        }, 3000)
+        this.hideDigitsTimer = setTimeout(function() { self.showDigits = false }, 3000)
       }
     },
     openExitMenu() {
@@ -322,9 +358,29 @@
       this.showExitMenu = false
       if (this.isRunning) this.resetIdleTimer()
     },
+    addOneMinute() {
+      this.shortBuzz()
+      this.showExitMenu = false
+      this.totalMs += 60000
+      this.remainingMs += 60000
+      this.endTimestamp += 60000
+      this.lastCountdownSec = -1
+      this.updateVisuals()
+      this.showDigitsFor3Sec()
+      if (this.isRunning) this.resetIdleTimer()
+    },
+    enableLock() {
+      this.shortBuzz()
+      this.showExitMenu = false
+      this.isLocked = true
+      if (this.isRunning) this.resetIdleTimer()
+    },
     restartFromMenu() {
       this.shortBuzz()
       this.showExitMenu = false
+      this.isLocked = false
+      this.roundCount = 1
+      this.lastCountdownSec = -1
       this.remainingMs = this.totalMs
       this.endTimestamp = Date.now() + this.totalMs
       this.isFinished = false
@@ -340,39 +396,47 @@
     },
     togglePause() {
       this.shortBuzz()
-      if (this.isFinished) {
-        this.restartFromMenu()
-        return
-      }
+      if (this.isFinished) { this.restartFromMenu(); return }
       if (this.isRunning) {
         this.syncTime()
         this.isRunning = false
-if (this.idleTimer) clearTimeout(this.idleTimer)
-if (this.hideDigitsTimer) clearTimeout(this.hideDigitsTimer)
-this.exitBlackout()
-this.updateVisuals()
-this.showDigits = true
-this.setNormalBrightness(65)
-} else {
-this.endTimestamp = Date.now() + this.remainingMs
-this.isRunning = true
-this.showDigits = false
-this.updateVisuals()
-this.startLoop()
-this.resetIdleTimer()
-}
-},
-shortBuzz() { if (this.vibroEnabled) try { vibrator.vibrate({ mode: 'short' }) } catch (e) {} },
-pulse() {
-try { vibrator.vibrate({ mode: 'long' }) } catch (e1) {}
-try { vibrator.vibrate({ mode: 'short' }) } catch (e2) {}
-},
-finishBuzz() {
-if (!this.vibroEnabled) return
-const self = this
-this.pulse()
-setTimeout(function() { self.pulse() }, 600)
-setTimeout(function() { self.pulse() }, 1200)
-setTimeout(function() { self.pulse() }, 1800)
-}
-}
+        if (this.idleTimer) clearTimeout(this.idleTimer)
+        if (this.hideDigitsTimer) clearTimeout(this.hideDigitsTimer)
+        this.exitBlackout()
+        this.updateVisuals()
+        this.showDigits = true
+        this.setNormalBrightness(65)
+      } else {
+        this.endTimestamp = Date.now() + this.remainingMs
+        this.isRunning = true
+        this.showDigits = false
+        this.updateVisuals()
+        this.startLoop()
+        this.resetIdleTimer()
+      }
+    },
+    shortBuzz() { if (this.vibroLevel > 0) try { vibrator.vibrate({ mode: 'short' }) } catch (e) {} },
+    roundBuzz() {
+      if (this.vibroLevel <= 0) return
+      const self = this
+      this.shortBuzz()
+      setTimeout(function() { self.shortBuzz() }, 350)
+    },
+    pulse() {
+      if (this.vibroLevel === 1) {
+        try { vibrator.vibrate({ mode: 'short' }) } catch (e) {}
+        return
+      }
+      try { vibrator.vibrate({ mode: 'long' }) } catch (e1) {}
+      try { vibrator.vibrate({ mode: 'short' }) } catch (e2) {}
+    },
+    finishBuzz() {
+      if (this.vibroLevel <= 0) return
+      const self = this
+      this.pulse()
+      setTimeout(function() { self.pulse() }, 600)
+      setTimeout(function() { self.pulse() }, 1200)
+      setTimeout(function() { self.pulse() }, 1800)
+    }
+  }
+</script>
