@@ -1,24 +1,34 @@
 <template>
-  <div class="page" style="padding-top: {{shiftY}}px; padding-left: {{shiftX}}px;" ontouchstart="onTouchStart" ontouchend="onTouchEnd">
-    <div class="half-top">
-      <div class="sand-top" style="height: {{topHeight}}px; width: {{topWidth}}px; background-color: {{sandColor}};"></div>
-    </div>
-    <div class="divider-row">
-      <div class="divider-wall"></div>
-      <div class="divider-hole">
-        <div if="{{isRunning && remainingMs > 0}}" class="stream-hole" style="background-color: {{sandColor}};"></div>
+  <div class="page" ontouchstart="onTouchStart" ontouchend="onTouchEnd">
+    <!-- Режим 1: Обычные песочные часы (первые 5 сек и после касания) -->
+    <div if="{{!isBlackout}}" class="clock-wrap">
+      <div class="half-top">
+        <div class="sand-top" style="height: {{topHeight}}px; width: {{topWidth}}px; background-color: {{sandColor}};"></div>
       </div>
-      <div class="divider-wall"></div>
+      <div class="divider-row">
+        <div class="divider-wall"></div>
+        <div class="divider-hole">
+          <div if="{{isRunning && remainingMs > 0}}" class="stream-hole" style="background-color: {{sandColor}};"></div>
+        </div>
+        <div class="divider-wall"></div>
+      </div>
+      <div class="half-bottom">
+        <div if="{{isRunning && remainingMs > 0}}" class="stream-fall" style="background-color: {{sandColor}};"></div>
+        <div class="sand-mound" if="{{bottomHeight > 6 && !isFinished}}" style="width: {{moundWidth}}px; background-color: {{sandColor}};"></div>
+        <div class="sand-bottom" style="height: {{bottomHeight}}px; background-color: {{sandColor}};"></div>
+      </div>
     </div>
-    <div class="half-bottom">
-      <div if="{{isRunning && remainingMs > 0}}" class="stream-fall" style="background-color: {{sandColor}};"></div>
-      <div class="sand-mound" if="{{bottomHeight > 6 && !isFinished}}" style="width: {{moundWidth}}px; background-color: {{sandColor}};"></div>
-      <div class="sand-bottom" style="height: {{bottomHeight}}px; background-color: {{sandColor}};"></div>
-    </div>
+
+    <!-- Режим 2: Чёрный экран с 1 случайным пикселем после 5 сек бездействия -->
+    <div if="{{isBlackout}}" class="pixel-dot" style="left: {{dotX}}px; top: {{dotY}}px; background-color: {{sandColor}};"></div>
+
+    <!-- Оверлей с точными цифрами -->
     <div if="{{showDigits && !isHolding}}" class="time-overlay">
       <text class="time-text">{{formattedTime}}</text>
       <text if="{{statusHint !== ''}}" class="status-text">{{statusHint}}</text>
     </div>
+
+    <!-- Оверлей удержания -->
     <div if="{{isHolding}}" class="hold-overlay">
       <text class="hold-title">{{holdActionText}}</text>
       <div class="hold-bar-bg">
@@ -27,170 +37,44 @@
     </div>
   </div>
 </template>
-
 <style>
-  .page {
-    width: 212px;
-    height: 520px;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-    background-color: #000000;
-    position: relative;
-  }
-  .half-top {
-    width: 212px;
-    height: 254px;
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: center;
-  }
-  .sand-top {
-    border-top-left-radius: 12px;
-    border-top-right-radius: 12px;
-    border-bottom-left-radius: 36px;
-    border-bottom-right-radius: 36px;
-  }
-  .divider-row {
-    width: 212px;
-    height: 8px;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .divider-wall {
-    width: 96px;
-    height: 6px;
-    background-color: #2c2c2e;
-    border-radius: 3px;
-  }
-  .divider-hole {
-    width: 20px;
-    height: 8px;
-    justify-content: center;
-    align-items: center;
-  }
-  .stream-hole {
-    width: 4px;
-    height: 8px;
-  }
-  .half-bottom {
-    width: 212px;
-    height: 254px;
-    flex-direction: column;
-    justify-content: flex-end;
-    align-items: center;
-    position: relative;
-  }
-  .stream-fall {
-    width: 4px;
-    height: 254px;
-    position: absolute;
-    top: 0px;
-    left: 104px;
-  }
-  .sand-mound {
-    height: 8px;
-    border-top-left-radius: 8px;
-    border-top-right-radius: 8px;
-  }
-  .sand-bottom {
-    width: 212px;
-    border-top-left-radius: 18px;
-    border-top-right-radius: 18px;
-  }
-  .time-overlay {
-    width: 176px;
-    height: 84px;
-    position: absolute;
-    top: 218px;
-    left: 18px;
-    background-color: rgba(0, 0, 0, 0.86);
-    border-radius: 20px;
-    border: 1px solid #3a3a3c;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-  }
-  .time-text {
-    font-size: 34px;
-    font-weight: bold;
-    color: #ffffff;
-  }
-  .status-text {
-    font-size: 13px;
-    color: #aeaeb2;
-    margin-top: 2px;
-  }
-  .hold-overlay {
-    width: 176px;
-    height: 84px;
-    position: absolute;
-    top: 218px;
-    left: 18px;
-    background-color: rgba(0, 0, 0, 0.90);
-    border-radius: 20px;
-    border: 1px solid #ffffff;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-  }
-  .hold-title {
-    font-size: 18px;
-    font-weight: bold;
-    color: #ffffff;
-    margin-bottom: 10px;
-  }
-  .hold-bar-bg {
-    width: 132px;
-    height: 8px;
-    background-color: #2c2c2e;
-    border-radius: 4px;
-    flex-direction: row;
-    justify-content: flex-start;
-  }
-  .hold-bar-fill {
-    height: 8px;
-    border-radius: 4px;
-  }
-</style><script>
+  .page { width: 212px; height: 520px; background-color: #000000; position: relative; }
+  .clock-wrap { width: 212px; height: 520px; flex-direction: column; align-items: center; justify-content: space-between; }
+  .half-top { width: 212px; height: 254px; flex-direction: column; justify-content: flex-end; align-items: center; }
+  .sand-top { border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-left-radius: 36px; border-bottom-right-radius: 36px; }
+  .divider-row { width: 212px; height: 8px; flex-direction: row; align-items: center; justify-content: space-between; }
+  .divider-wall { width: 96px; height: 6px; background-color: #2c2c2e; border-radius: 3px; }
+  .divider-hole { width: 20px; height: 8px; justify-content: center; align-items: center; }
+  .stream-hole { width: 4px; height: 8px; }
+  .half-bottom { width: 212px; height: 254px; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; }
+  .stream-fall { width: 4px; height: 254px; position: absolute; top: 0px; left: 104px; }
+  .sand-mound { height: 8px; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+  .sand-bottom { width: 212px; border-top-left-radius: 18px; border-top-right-radius: 18px; }
+  .pixel-dot { width: 2px; height: 2px; position: absolute; }
+  .time-overlay { width: 176px; height: 84px; position: absolute; top: 218px; left: 18px; background-color: rgba(0, 0, 0, 0.86); border-radius: 20px; border: 1px solid #3a3a3c; flex-direction: column; justify-content: center; align-items: center; }
+  .time-text { font-size: 34px; font-weight: bold; color: #ffffff; }
+  .status-text { font-size: 13px; color: #aeaeb2; margin-top: 2px; }
+  .hold-overlay { width: 176px; height: 84px; position: absolute; top: 218px; left: 18px; background-color: rgba(0, 0, 0, 0.90); border-radius: 20px; border: 1px solid #ffffff; flex-direction: column; justify-content: center; align-items: center; }
+  .hold-title { font-size: 18px; font-weight: bold; color: #ffffff; margin-bottom: 10px; }
+  .hold-bar-bg { width: 132px; height: 8px; background-color: #2c2c2e; border-radius: 4px; flex-direction: row; justify-content: flex-start; }
+  .hold-bar-fill { height: 8px; border-radius: 4px; }
+</style>
+<script>
   import vibrator from '@system.vibrator'
   import brightness from '@system.brightness'
   import storage from '@system.storage'
 
   export default {
-    protected: {
-      totalSec: '300'
-    },
+    protected: { totalSec: '300' },
     private: {
-      sandColor: '#FFB300',
-      vibroEnabled: true,
-      keepOn: true,
-      totalMs: 300000,
-      remainingMs: 300000,
-      endTimestamp: 0,
-      isRunning: true,
-      isFinished: false,
-      showDigits: false,
-      topHeight: 254,
-      topWidth: 212,
-      bottomHeight: 0,
-      moundWidth: 40,
-      formattedTime: '05:00',
-      statusHint: '',
-      tickTimer: null,
-      alarmTimer: null,
-      hideTimer: null,
-      shiftTimer: null,
-      keepAliveTimer: null,
-      shiftX: 0,
-      shiftY: 0,
-      isHolding: false,
-      holdStartTime: 0,
-      holdTimer: null,
-      holdBarWidth: 0,
-      holdActionText: 'Пауза',
-      holdCompleted: false
+      sandColor: '#FFB300', vibroEnabled: true, keepOn: true,
+      totalMs: 300000, remainingMs: 300000, endTimestamp: 0,
+      isRunning: true, isFinished: false, showDigits: false,
+      isBlackout: false, dotX: 105, dotY: 260,
+      topHeight: 254, topWidth: 212, bottomHeight: 0, moundWidth: 40,
+      formattedTime: '05:00', statusHint: '',
+      tickTimer: null, idleTimer: null, pixelTimer: null,
+      isHolding: false, holdStartTime: 0, holdTimer: null, holdBarWidth: 0, holdActionText: 'Пауза', holdCompleted: false
     },
     onInit() {
       const sec = parseInt(this.totalSec, 10) || 300
@@ -200,143 +84,86 @@
       this.loadSettingsAndStart()
     },
     onShow() {
-      this.clearAlarmTimer()
-      this.applyAlwaysOnDim()
-      this.startKeepAliveGuard()
+      this.applyKeepScreen(true)
       if (this.isRunning && !this.isFinished) {
         this.syncTime()
         if (!this.isFinished && !this.tickTimer) this.startLoop()
+        this.resetIdleTimer()
       }
-      this.startPixelShift()
     },
     onHide() {
       this.cancelHold()
-      if (this.keepOn && (this.isRunning || this.isFinished)) {
-        this.applyAlwaysOnDim()
-        return
-      }
-      this.stopKeepAliveGuard()
-      this.stopPixelShift()
-      if (this.tickTimer) {
-        clearInterval(this.tickTimer)
-        this.tickTimer = null
-      }
-      if (this.isRunning && !this.isFinished) this.scheduleAlarmTimer()
     },
     onDestroy() {
       this.cancelHold()
-      this.clearAlarmTimer()
-      this.stopKeepAliveGuard()
-      this.stopPixelShift()
       if (this.tickTimer) clearInterval(this.tickTimer)
-      if (this.hideTimer) clearTimeout(this.hideTimer)
-      this.restoreNormalScreen()
+      if (this.idleTimer) clearTimeout(this.idleTimer)
+      if (this.pixelTimer) clearInterval(this.pixelTimer)
+      this.applyKeepScreen(false)
     },
     loadSettingsAndStart() {
       const self = this
+      storage.get({ key: 'sand_color', default: '#FFB300', success: function(v) { if (v) self.sandColor = v } })
+      storage.get({ key: 'vibro_enabled', default: '1', success: function(v) { self.vibroEnabled = v !== '0' } })
       storage.get({
-        key: 'sand_color',
-        default: '#FFB300',
-        success: function(val) { if (val) self.sandColor = val }
-      })
-      storage.get({
-        key: 'vibro_enabled',
-        default: '1',
-        success: function(val) { self.vibroEnabled = val !== '0' }
-      })
-      storage.get({
-        key: 'keep_on',
-        default: '1',
-        success: function(val) {
-          self.keepOn = val !== '0'
-          self.applyAlwaysOnDim()
-          self.startKeepAliveGuard()
+        key: 'keep_on', default: '1',
+        success: function(v) {
+          self.keepOn = v !== '0'
+          self.applyKeepScreen(self.keepOn)
         }
       })
       this.updateVisuals()
       this.startLoop()
-      this.startPixelShift()
-      this.scheduleAlarmTimer()
+      this.resetIdleTimer()
     },
-    startKeepAliveGuard() {
+    applyKeepScreen(state) {
+      try { brightness.setKeepScreenOn({ keepScreenOn: state }) } catch (e) {}
+    },
+    resetIdleTimer() {
       const self = this
-      this.stopKeepAliveGuard()
-      if (!this.keepOn) return
-      this.keepAliveTimer = setInterval(function() {
-        if (self.keepOn && (self.isRunning || self.isFinished)) {
-          self.applyAlwaysOnDim()
-        }
-      }, 2000)
-    },
-    stopKeepAliveGuard() {
-      if (this.keepAliveTimer) {
-        clearInterval(this.keepAliveTimer)
-        this.keepAliveTimer = null
-      }
-    },
-    applyAlwaysOnDim() {
-      try { brightness.setKeepScreenOn({ keepScreenOn: this.keepOn }) } catch (e) {}
-      if (this.keepOn && !this.showDigits && !this.isFinished) {
-        try { brightness.setValue({ value: 5 }) } catch (e) {}
-      }
-    },
-    wakeScreenUp(level) {
-      try { brightness.setKeepScreenOn({ keepScreenOn: true }) } catch (e1) {}
-      try { brightness.setValue({ value: level || 160 }) } catch (e2) {}
-    },
-    restoreNormalScreen() {
-      try { brightness.setKeepScreenOn({ keepScreenOn: false }) } catch (e1) {}
-      try { brightness.setMode({ mode: 1 }) } catch (e2) {}
-    },
-    startPixelShift() {
-      const self = this
-      this.stopPixelShift()
-      const offsets = [{ x: 0, y: 0 }, { x: 2, y: 1 }, { x: 0, y: 2 }, { x: -2, y: 1 }]
-      let step = 0
-      this.shiftTimer = setInterval(function() {
-        step = (step + 1) % offsets.length
-        self.shiftX = offsets[step].x
-        self.shiftY = offsets[step].y
-      }, 45000)
-    },
-    stopPixelShift() {
-      if (this.shiftTimer) {
-        clearInterval(this.shiftTimer)
-        this.shiftTimer = null
-      }
-      this.shiftX = 0
-      this.shiftY = 0
-    },
-    scheduleAlarmTimer() {
-      const self = this
-      this.clearAlarmTimer()
+      if (this.idleTimer) clearTimeout(this.idleTimer)
+      this.exitBlackout()
       if (!this.isRunning || this.isFinished) return
-      const left = this.endTimestamp - Date.now()
-      if (left <= 0) {
-        this.completeTimer()
-        return
-      }
-      this.alarmTimer = setTimeout(function() { self.completeTimer() }, left)
+      this.idleTimer = setTimeout(function() {
+        if (self.isRunning && !self.isFinished && !self.isHolding) {
+          self.enterBlackout()
+        }
+      }, 5000)
     },
-    clearAlarmTimer() {
-      if (this.alarmTimer) {
-        clearTimeout(this.alarmTimer)
-        this.alarmTimer = null
+    enterBlackout() {
+      const self = this
+      this.showDigits = false
+      this.isBlackout = true
+      this.moveRandomPixel()
+      if (this.pixelTimer) clearInterval(this.pixelTimer)
+      this.pixelTimer = setInterval(function() {
+        self.moveRandomPixel()
+        if (self.keepOn) self.applyKeepScreen(true)
+      }, 1000)
+    },
+    exitBlackout() {
+      this.isBlackout = false
+      if (this.pixelTimer) {
+        clearInterval(this.pixelTimer)
+        this.pixelTimer = null
       }
+    },
+    moveRandomPixel() {
+      this.dotX = 24 + Math.floor(Math.random() * 164)
+      this.dotY = 50 + Math.floor(Math.random() * 420)
     },
     completeTimer() {
       if (this.isFinished) return
-      this.clearAlarmTimer()
-      if (this.tickTimer) {
-        clearInterval(this.tickTimer)
-        this.tickTimer = null
-      }
+      if (this.tickTimer) { clearInterval(this.tickTimer); this.tickTimer = null }
+      if (this.idleTimer) { clearTimeout(this.idleTimer); this.idleTimer = null }
+      this.exitBlackout()
       this.remainingMs = 0
       this.isRunning = false
       this.isFinished = true
       this.showDigits = true
       this.updateVisuals()
-      this.wakeScreenUp(220)
+      this.applyKeepScreen(true)
+      try { brightness.setValue({ value: 220 }) } catch (e) {}
       this.finishBuzz()
     },
     syncTime() {
@@ -345,7 +172,7 @@
       if (left <= 0) this.completeTimer()
       else {
         this.remainingMs = left
-        this.updateVisuals()
+        if (!this.isBlackout) this.updateVisuals()
       }
     },
     startLoop() {
@@ -355,84 +182,58 @@
     },
     updateVisuals() {
       const ratio = this.totalMs > 0 ? this.remainingMs / this.totalMs : 0
-      const maxSand = 254
-      this.topHeight = Math.round(maxSand * ratio)
-      this.bottomHeight = Math.round(maxSand * (1 - ratio))
-      if (this.topHeight < 48 && this.topHeight > 0) {
-        this.topWidth = Math.max(44, Math.round(212 * (this.topHeight / 48)))
-      } else {
-        this.topWidth = 212
-      }
+      this.topHeight = Math.round(254 * ratio)
+      this.bottomHeight = Math.round(254 * (1 - ratio))
+      this.topWidth = (this.topHeight < 48 && this.topHeight > 0) ? Math.max(44, Math.round(212 * (this.topHeight / 48))) : 212
       this.moundWidth = Math.min(140, 36 + Math.round(this.bottomHeight * 0.6))
-      const totalSeconds = Math.ceil(this.remainingMs / 1000)
-      const h = Math.floor(totalSeconds / 3600)
-      const m = Math.floor((totalSeconds % 3600) / 60)
-      const s = totalSeconds % 60
+      const sec = Math.ceil(this.remainingMs / 1000)
+      const h = Math.floor(sec / 3600)
+      const m = Math.floor((sec % 3600) / 60)
+      const s = sec % 60
       this.formattedTime = h > 0 ? this.pad(h) + ':' + this.pad(m) + ':' + this.pad(s) : this.pad(m) + ':' + this.pad(s)
-      if (this.isFinished) this.statusHint = 'Готово'
-      else if (this.isRunning) this.statusHint = ''
-      else this.statusHint = 'Пауза'
+      this.statusHint = this.isFinished ? 'Готово' : (this.isRunning ? '' : 'Пауза')
     },
-    pad(n) {
-      return n < 10 ? '0' + n : '' + n
-    },
+    pad(n) { return n < 10 ? '0' + n : '' + n },
     onTouchStart() {
       const self = this
       this.holdCompleted = false
       this.holdStartTime = Date.now()
       this.holdBarWidth = 0
-      if (this.isFinished) this.holdActionText = 'Повтор'
-      else if (this.isRunning) this.holdActionText = 'Пауза'
-      else this.holdActionText = 'Старт'
+      this.holdActionText = this.isFinished ? 'Повтор' : (this.isRunning ? 'Пауза' : 'Старт')
       if (this.holdTimer) clearInterval(this.holdTimer)
-      const holdDuration = 650
       this.holdTimer = setInterval(function() {
-        const elapsed = Date.now() - self.holdStartTime
-        if (elapsed > 140) {
+        const el = Date.now() - self.holdStartTime
+        if (el > 140) {
+          self.exitBlackout()
           self.isHolding = true
-          const progress = Math.min(1, (elapsed - 140) / (holdDuration - 140))
-          self.holdBarWidth = Math.round(132 * progress)
+          self.holdBarWidth = Math.round(132 * Math.min(1, (el - 140) / 510))
         }
-        if (elapsed >= holdDuration) {
-          self.holdCompleted = true
-          self.cancelHold()
-          self.togglePause()
-        }
+        if (el >= 650) { self.holdCompleted = true; self.cancelHold(); self.togglePause() }
       }, 50)
     },
     onTouchEnd() {
-      const elapsed = Date.now() - this.holdStartTime
+      const el = Date.now() - this.holdStartTime
       this.cancelHold()
-      if (!this.holdCompleted && elapsed < 350) this.revealTime()
+      if (!this.holdCompleted && el < 350) this.onShortTap()
     },
     cancelHold() {
-      if (this.holdTimer) {
-        clearInterval(this.holdTimer)
-        this.holdTimer = null
-      }
+      if (this.holdTimer) { clearInterval(this.holdTimer); this.holdTimer = null }
       this.isHolding = false
       this.holdBarWidth = 0
     },
-    revealTime() {
-      const self = this
+    onShortTap() {
       if (this.isFinished) return
-      if (this.showDigits && this.isRunning) {
-        this.showDigits = false
-        if (this.hideTimer) clearTimeout(this.hideTimer)
-        this.applyAlwaysOnDim()
+      if (this.isBlackout) {
+        this.syncTime()
+        this.updateVisuals()
+        this.showDigits = true
+        this.shortBuzz()
+        this.resetIdleTimer()
         return
       }
-      this.syncTime()
-      this.showDigits = true
-      this.wakeScreenUp(140)
+      this.showDigits = !this.showDigits
       this.shortBuzz()
-      if (this.hideTimer) clearTimeout(this.hideTimer)
-      if (this.isRunning) {
-        this.hideTimer = setTimeout(function() {
-          self.showDigits = false
-          self.applyAlwaysOnDim()
-        }, 3000)
-      }
+      if (this.isRunning) this.resetIdleTimer()
     },
     togglePause() {
       this.shortBuzz()
@@ -442,44 +243,39 @@
         this.isFinished = false
         this.isRunning = true
         this.showDigits = false
-        this.applyAlwaysOnDim()
         this.updateVisuals()
         this.startLoop()
-        this.scheduleAlarmTimer()
+        this.resetIdleTimer()
         return
       }
       if (this.isRunning) {
         this.syncTime()
         this.isRunning = false
-        this.clearAlarmTimer()
+        if (this.idleTimer) clearTimeout(this.idleTimer)
+        this.exitBlackout()
         this.updateVisuals()
         this.showDigits = true
-        this.wakeScreenUp(140)
-        if (this.hideTimer) clearTimeout(this.hideTimer)
       } else {
         this.endTimestamp = Date.now() + this.remainingMs
         this.isRunning = true
         this.showDigits = false
-        this.applyAlwaysOnDim()
+        this.updateVisuals()
         this.startLoop()
-        this.scheduleAlarmTimer()
+        this.resetIdleTimer()
       }
     },
-    shortBuzz() {
-      if (!this.vibroEnabled) return
-      try { vibrator.vibrate({ mode: 'short' }) } catch (e) {}
-    },
-    triggerOneStrongPulse() {
+    shortBuzz() { if (this.vibroEnabled) try { vibrator.vibrate({ mode: 'short' }) } catch (e) {} },
+    pulse() {
       try { vibrator.vibrate({ mode: 'long' }) } catch (e1) {}
       try { vibrator.vibrate({ mode: 'short' }) } catch (e2) {}
     },
     finishBuzz() {
       if (!this.vibroEnabled) return
       const self = this
-      this.triggerOneStrongPulse()
-      setTimeout(function() { self.triggerOneStrongPulse() }, 600)
-setTimeout(function() { self.triggerOneStrongPulse() }, 1200)
-setTimeout(function() { self.triggerOneStrongPulse() }, 1800)
-}
-}
-
+      this.pulse()
+      setTimeout(function() { self.pulse() }, 600)
+      setTimeout(function() { self.pulse() }, 1200)
+      setTimeout(function() { self.pulse() }, 1800)
+    }
+  }
+</script>
