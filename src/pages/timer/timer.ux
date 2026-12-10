@@ -1,6 +1,5 @@
 <template>
-  <div class="page" ontouchstart="onTouchStart" ontouchend="onTouchEnd">
-    <!-- Режим 1: Обычные песочные часы (первые 5 сек и после касания) -->
+  <div class="page" ontouchstart="onTouchStart" ontouchend="onTouchEnd" ontouchcancel="onTouchCancel">
     <div if="{{!isBlackout}}" class="clock-wrap">
       <div class="half-top">
         <div class="sand-top" style="height: {{topHeight}}px; width: {{topWidth}}px; background-color: {{sandColor}};"></div>
@@ -19,16 +18,13 @@
       </div>
     </div>
 
-    <!-- Режим 2: Чёрный экран с 1 случайным пикселем после 5 сек бездействия -->
     <div if="{{isBlackout}}" class="pixel-dot" style="left: {{dotX}}px; top: {{dotY}}px; background-color: {{sandColor}};"></div>
 
-    <!-- Оверлей с точными цифрами -->
     <div if="{{showDigits && !isHolding}}" class="time-overlay">
       <text class="time-text">{{formattedTime}}</text>
       <text if="{{statusHint !== ''}}" class="status-text">{{statusHint}}</text>
     </div>
 
-    <!-- Оверлей удержания -->
     <div if="{{isHolding}}" class="hold-overlay">
       <text class="hold-title">{{holdActionText}}</text>
       <div class="hold-bar-bg">
@@ -50,7 +46,7 @@
   .stream-fall { width: 4px; height: 254px; position: absolute; top: 0px; left: 104px; }
   .sand-mound { height: 8px; border-top-left-radius: 8px; border-top-right-radius: 8px; }
   .sand-bottom { width: 212px; border-top-left-radius: 18px; border-top-right-radius: 18px; }
-  .pixel-dot { width: 2px; height: 2px; position: absolute; }
+  .pixel-dot { width: 3px; height: 3px; position: absolute; }
   .time-overlay { width: 176px; height: 84px; position: absolute; top: 218px; left: 18px; background-color: rgba(0, 0, 0, 0.86); border-radius: 20px; border: 1px solid #3a3a3c; flex-direction: column; justify-content: center; align-items: center; }
   .time-text { font-size: 34px; font-weight: bold; color: #ffffff; }
   .status-text { font-size: 13px; color: #aeaeb2; margin-top: 2px; }
@@ -67,13 +63,13 @@
   export default {
     protected: { totalSec: '300' },
     private: {
-      sandColor: '#FFB300', vibroEnabled: true, keepOn: true,
+      sandColor: '#FFB300', vibroEnabled: true,
       totalMs: 300000, remainingMs: 300000, endTimestamp: 0,
       isRunning: true, isFinished: false, showDigits: false,
       isBlackout: false, dotX: 105, dotY: 260,
       topHeight: 254, topWidth: 212, bottomHeight: 0, moundWidth: 40,
       formattedTime: '05:00', statusHint: '',
-      tickTimer: null, idleTimer: null, pixelTimer: null,
+      tickTimer: null, idleTimer: null, pixelTimer: null, keepAliveTimer: null,
       isHolding: false, holdStartTime: 0, holdTimer: null, holdBarWidth: 0, holdActionText: 'Пауза', holdCompleted: false
     },
     onInit() {
@@ -81,48 +77,55 @@
       this.totalMs = sec * 1000
       this.remainingMs = this.totalMs
       this.endTimestamp = Date.now() + this.remainingMs
+      this.wakeAndHold(120)
       this.loadSettingsAndStart()
     },
     onShow() {
-      this.applyKeepScreen(true)
+      this.wakeAndHold(this.isBlackout ? 40 : 120)
       if (this.isRunning && !this.isFinished) {
         this.syncTime()
         if (!this.isFinished && !this.tickTimer) this.startLoop()
-        this.resetIdleTimer()
+        if (!this.isBlackout) this.resetIdleTimer()
       }
     },
     onHide() {
       this.cancelHold()
+      if (this.isRunning || this.isFinished) {
+        this.wakeAndHold(this.isBlackout ? 40 : 120)
+      }
     },
     onDestroy() {
       this.cancelHold()
       if (this.tickTimer) clearInterval(this.tickTimer)
       if (this.idleTimer) clearTimeout(this.idleTimer)
       if (this.pixelTimer) clearInterval(this.pixelTimer)
-      this.applyKeepScreen(false)
+      if (this.keepAliveTimer) clearInterval(this.keepAliveTimer)
+      try { brightness.setKeepScreenOn({ keepScreenOn: false }) } catch (e1) {}
+      try { brightness.setMode({ mode: 1 }) } catch (e2) {}
     },
     loadSettingsAndStart() {
       const self = this
       storage.get({ key: 'sand_color', default: '#FFB300', success: function(v) { if (v) self.sandColor = v } })
       storage.get({ key: 'vibro_enabled', default: '1', success: function(v) { self.vibroEnabled = v !== '0' } })
-      storage.get({
-        key: 'keep_on', default: '1',
-        success: function(v) {
-          self.keepOn = v !== '0'
-          self.applyKeepScreen(self.keepOn)
-        }
-      })
       this.updateVisuals()
       this.startLoop()
       this.resetIdleTimer()
+      this.keepAliveTimer = setInterval(function() {
+        if (self.isRunning || self.isFinished) {
+          self.wakeAndHold(self.isBlackout ? 40 : (self.isFinished ? 220 : 120))
+        }
+      }, 5000)
     },
-    applyKeepScreen(state) {
-      try { brightness.setKeepScreenOn({ keepScreenOn: state }) } catch (e) {}
+    wakeAndHold(val) {
+      try { brightness.setKeepScreenOn({ keepScreenOn: true }) } catch (e1) {}
+      try { brightness.setMode({ mode: 0 }) } catch (e2) {}
+      try { brightness.setValue({ value: val || 100 }) } catch (e3) {}
     },
     resetIdleTimer() {
       const self = this
       if (this.idleTimer) clearTimeout(this.idleTimer)
       this.exitBlackout()
+      this.wakeAndHold(120)
       if (!this.isRunning || this.isFinished) return
       this.idleTimer = setTimeout(function() {
         if (self.isRunning && !self.isFinished && !self.isHolding) {
@@ -135,11 +138,11 @@
       this.showDigits = false
       this.isBlackout = true
       this.moveRandomPixel()
+      this.wakeAndHold(40)
       if (this.pixelTimer) clearInterval(this.pixelTimer)
       this.pixelTimer = setInterval(function() {
         self.moveRandomPixel()
-        if (self.keepOn) self.applyKeepScreen(true)
-      }, 1000)
+      }, 120000)
     },
     exitBlackout() {
       this.isBlackout = false
@@ -162,8 +165,7 @@
       this.isFinished = true
       this.showDigits = true
       this.updateVisuals()
-      this.applyKeepScreen(true)
-      try { brightness.setValue({ value: 220 }) } catch (e) {}
+      this.wakeAndHold(220)
       this.finishBuzz()
     },
     syncTime() {
@@ -205,6 +207,7 @@
         const el = Date.now() - self.holdStartTime
         if (el > 140) {
           self.exitBlackout()
+          self.wakeAndHold(120)
           self.isHolding = true
           self.holdBarWidth = Math.round(132 * Math.min(1, (el - 140) / 510))
         }
@@ -215,6 +218,10 @@
       const el = Date.now() - this.holdStartTime
       this.cancelHold()
       if (!this.holdCompleted && el < 350) this.onShortTap()
+    },
+    onTouchCancel() {
+      this.cancelHold()
+      this.wakeAndHold(this.isBlackout ? 40 : 120)
     },
     cancelHold() {
       if (this.holdTimer) { clearInterval(this.holdTimer); this.holdTimer = null }
@@ -255,6 +262,7 @@
         this.exitBlackout()
         this.updateVisuals()
         this.showDigits = true
+        this.wakeAndHold(120)
       } else {
         this.endTimestamp = Date.now() + this.remainingMs
         this.isRunning = true
