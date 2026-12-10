@@ -1,70 +1,80 @@
 <template>
   <div class="page">
-    <text class="title-txt">Своё время</text>
-
-    <div class="picker-row">
-      <div class="col">
-        <div class="step-btn" ontouchstart="startHold('h', 1)" ontouchend="stopHold" ontouchcancel="stopHold">
-          <text class="step-txt">+</text>
-        </div>
-        <text class="val-txt">{{pad(hours)}}</text>
-        <text class="unit-txt">час</text>
-        <div class="step-btn" ontouchstart="startHold('h', -1)" ontouchend="stopHold" ontouchcancel="stopHold">
-          <text class="step-txt">−</text>
+    <!-- Экран 1: Быстрые таймеры + большая кнопка "Своё время" -->
+    <div if="{{step === 0}}" class="main-wrap">
+      <div class="presets">
+        <div class="preset-btn" for="{{(idx, item) in presets}}" onclick="startPreset(item.sec)">
+          <text class="preset-txt">{{item.label}}</text>
         </div>
       </div>
 
-      <text class="sep">:</text>
-
-      <div class="col">
-        <div class="step-btn" ontouchstart="startHold('m', 1)" ontouchend="stopHold" ontouchcancel="stopHold">
-          <text class="step-txt">+</text>
-        </div>
-        <text class="val-txt">{{pad(minutes)}}</text>
-        <text class="unit-txt">мин</text>
-        <div class="step-btn" ontouchstart="startHold('m', -1)" ontouchend="stopHold" ontouchcancel="stopHold">
-          <text class="step-txt">−</text>
-        </div>
+      <div class="custom-big-btn" style="background-color: {{sandColor}};" onclick="openCustomWizard">
+        <text class="custom-big-txt">Своё время</text>
+        <text class="custom-sub-txt">{{pad(hours)}}:{{pad(minutes)}}:{{pad(seconds)}}</text>
       </div>
 
-      <text class="sep">:</text>
-
-      <div class="col">
-        <div class="step-btn" ontouchstart="startHold('s', 1)" ontouchend="stopHold" ontouchcancel="stopHold">
-          <text class="step-txt">+</text>
-        </div>
-        <text class="val-txt">{{pad(seconds)}}</text>
-        <text class="unit-txt">сек</text>
-        <div class="step-btn" ontouchstart="startHold('s', -1)" ontouchend="stopHold" ontouchcancel="stopHold">
-          <text class="step-txt">−</text>
-        </div>
+      <div class="settings-btn" onclick="openSettings">
+        <text class="settings-txt">Настройки</text>
       </div>
     </div>
 
-    <div class="start-btn" style="background-color: {{sandColor}};" onclick="startTimer">
-      <text class="start-txt">Старт</text>
-    </div>
+    <!-- Экран 2: Пошаговая крутилка (Часы -> Минуты -> Секунды) -->
+    <div if="{{step > 0}}" class="wizard-wrap" ontouchstart="onWheelStart" ontouchmove="onWheelMove" ontouchend="onWheelEnd">
+      <text class="wiz-title">{{stepTitle}}</text>
+      <text class="wiz-preview">{{pad(hours)}}:{{pad(minutes)}}:{{pad(seconds)}}</text>
 
-    <div class="settings-btn" onclick="openSettings">
-      <text class="settings-txt">Настройки</text>
+      <div class="wheel-box">
+        <div class="wheel-btn" onclick="changeCurrent(1)">
+          <text class="wheel-arrow">▲</text>
+        </div>
+
+        <text class="wheel-val" style="color: {{sandColor}};">{{currentDisplay}}</text>
+
+        <div class="wheel-btn" onclick="changeCurrent(-1)">
+          <text class="wheel-arrow">▼</text>
+        </div>
+      </div>
+
+      <text class="wiz-hint">Свайп вверх/вниз</text>
+
+      <div if="{{step < 3}}" class="next-btn" style="background-color: {{sandColor}};" onclick="nextStep">
+        <text class="next-txt">Далее</text>
+      </div>
+
+      <div if="{{step === 3}}" class="next-btn" style="background-color: {{sandColor}};" onclick="startCustom">
+        <text class="next-txt">Старт</text>
+      </div>
+
+      <div class="back-step-btn" onclick="prevStep">
+        <text class="back-step-txt">Назад</text>
+      </div>
     </div>
   </div>
 </template>
-
 <style>
-  .page { width: 212px; height: 520px; flex-direction: column; align-items: center; justify-content: center; background-color: #000000; padding-left: 10px; padding-right: 10px; }
-  .title-txt { font-size: 16px; color: #8e8e93; margin-bottom: 18px; }
-  .picker-row { width: 192px; flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 24px; }
-  .col { width: 54px; flex-direction: column; align-items: center; }
-  .step-btn { width: 52px; height: 42px; background-color: #161618; border-radius: 21px; justify-content: center; align-items: center; }
-  .step-txt { font-size: 22px; color: #ffffff; }
-  .val-txt { font-size: 26px; font-weight: bold; color: #ffffff; margin-top: 8px; }
-  .unit-txt { font-size: 11px; color: #636366; margin-bottom: 8px; }
-  .sep { font-size: 22px; font-weight: bold; color: #3a3a3c; margin-bottom: 12px; }
-  .start-btn { width: 188px; height: 52px; border-radius: 26px; justify-content: center; align-items: center; margin-bottom: 12px; }
-  .start-txt { font-size: 20px; font-weight: bold; color: #000000; }
-  .settings-btn { width: 188px; height: 44px; background-color: #161618; border-radius: 22px; justify-content: center; align-items: center; }
+  .page { width: 212px; height: 520px; background-color: #000000; flex-direction: column; align-items: center; justify-content: center; padding-left: 12px; padding-right: 12px; }
+  .main-wrap { width: 188px; flex-direction: column; align-items: center; }
+  .presets { width: 188px; flex-direction: row; flex-wrap: wrap; justify-content: space-between; margin-bottom: 16px; }
+  .preset-btn { width: 90px; height: 56px; background-color: #161618; border-radius: 22px; justify-content: center; align-items: center; margin-bottom: 8px; }
+  .preset-txt { font-size: 18px; font-weight: bold; color: #ffffff; }
+  .custom-big-btn { width: 188px; height: 76px; border-radius: 26px; flex-direction: column; justify-content: center; align-items: center; margin-bottom: 14px; }
+  .custom-big-txt { font-size: 20px; font-weight: bold; color: #000000; }
+  .custom-sub-txt { font-size: 13px; color: rgba(0, 0, 0, 0.72); margin-top: 2px; font-weight: bold; }
+  .settings-btn { width: 188px; height: 46px; background-color: #161618; border-radius: 23px; justify-content: center; align-items: center; }
   .settings-txt { font-size: 16px; color: #aeaeb2; }
+
+  .wizard-wrap { width: 188px; height: 520px; flex-direction: column; align-items: center; justify-content: center; }
+  .wiz-title { font-size: 20px; font-weight: bold; color: #ffffff; margin-bottom: 4px; }
+  .wiz-preview { font-size: 14px; color: #8e8e93; margin-bottom: 14px; }
+  .wheel-box { width: 140px; flex-direction: column; align-items: center; background-color: #111113; border-radius: 28px; padding-top: 8px; padding-bottom: 8px; margin-bottom: 8px; }
+  .wheel-btn { width: 120px; height: 40px; justify-content: center; align-items: center; }
+  .wheel-arrow { font-size: 18px; color: #8e8e93; }
+  .wheel-val { font-size: 52px; font-weight: bold; margin-top: 4px; margin-bottom: 4px; }
+  .wiz-hint { font-size: 11px; color: #636366; margin-bottom: 14px; }
+  .next-btn { width: 188px; height: 50px; border-radius: 25px; justify-content: center; align-items: center; margin-bottom: 10px; }
+  .next-txt { font-size: 19px; font-weight: bold; color: #000000; }
+  .back-step-btn { width: 188px; height: 42px; background-color: #161618; border-radius: 21px; justify-content: center; align-items: center; }
+  .back-step-txt { font-size: 15px; color: #aeaeb2; }
 </style>
 
 <script>
@@ -74,13 +84,21 @@
 
   export default {
     private: {
+      step: 0,
+      stepTitle: 'Часы',
+      currentDisplay: '00',
       hours: 0,
       minutes: 5,
       seconds: 0,
       sandColor: '#FFB300',
-      vibroEnabled: true,
-      delayTimer: null,
-      repeatTimer: null
+      vibroLevel: 2,
+      lastTouchY: 0,
+      presets: [
+        { label: '1 мин', sec: 60 },
+        { label: '5 мин', sec: 300 },
+        { label: '15 мин', sec: 900 },
+        { label: '30 мин', sec: 1800 }
+      ]
     },
     onInit() {
       const self = this
@@ -91,43 +109,87 @@
     onShow() {
       const self = this
       storage.get({ key: 'sand_color', default: '#FFB300', success: function(v) { if (v) self.sandColor = v } })
-      storage.get({ key: 'vibro_enabled', default: '1', success: function(v) { self.vibroEnabled = v !== '0' } })
+      storage.get({ key: 'vibro_level', default: '2', success: function(v) { const n = parseInt(v, 10); self.vibroLevel = isNaN(n) ? 2 : n } })
     },
-    onHide() { this.stopHold() },
-    onDestroy() { this.stopHold() },
+    onBackPress() {
+      if (this.step > 0) {
+        this.prevStep()
+        return true
+      }
+      return false
+    },
     pad(n) { return n < 10 ? '0' + n : '' + n },
-    buzz() { if (this.vibroEnabled) try { vibrator.vibrate({ mode: 'short' }) } catch (e) {} },
-    startHold(unit, delta) {
-      const self = this
-      this.stopHold()
-      this.step(unit, delta)
-      this.delayTimer = setTimeout(function() {
-        self.repeatTimer = setInterval(function() {
-          self.step(unit, delta)
-        }, 120)
-      }, 380)
+    buzz() {
+      if (this.vibroLevel <= 0) return
+      try { vibrator.vibrate({ mode: 'short' }) } catch (e) {}
     },
-    stopHold() {
-      if (this.delayTimer) { clearTimeout(this.delayTimer); this.delayTimer = null }
-      if (this.repeatTimer) { clearInterval(this.repeatTimer); this.repeatTimer = null }
+    openCustomWizard() {
+      this.buzz()
+      this.step = 1
+      this.syncStepView()
     },
-    step(unit, delta) {
-      if (unit === 'h') {
-        this.hours = (this.hours + delta + 24) % 24
+    syncStepView() {
+      if (this.step === 1) {
+        this.stepTitle = 'Часы'
+        this.currentDisplay = this.pad(this.hours)
+      } else if (this.step === 2) {
+        this.stepTitle = 'Минуты'
+        this.currentDisplay = this.pad(this.minutes)
+      } else if (this.step === 3) {
+        this.stepTitle = 'Секунды'
+        this.currentDisplay = this.pad(this.seconds)
+      }
+    },
+    nextStep() {
+      this.buzz()
+      if (this.step < 3) {
+        this.step += 1
+        this.syncStepView()
+      }
+    },
+    prevStep() {
+      this.buzz()
+      if (this.step > 0) {
+        this.step -= 1
+        if (this.step > 0) this.syncStepView()
+      }
+    },
+    onWheelStart(e) {
+      this.lastTouchY = (e && e.touches && e.touches[0]) ? e.touches[0].clientY : 0
+    },
+    onWheelMove(e) {
+      const y = (e && e.touches && e.touches[0]) ? e.touches[0].clientY : this.lastTouchY
+      const diff = this.lastTouchY - y
+      if (Math.abs(diff) >= 24) {
+        const steps = Math.trunc(diff / 24)
+        this.changeCurrent(steps)
+        this.lastTouchY = y
+      }
+    },
+    onWheelEnd() {},
+    changeCurrent(delta) {
+      if (this.step === 1) {
+        this.hours = (this.hours + delta % 24 + 24) % 24
         storage.set({ key: 'saved_h', value: '' + this.hours })
-      } else if (unit === 'm') {
-        this.minutes = (this.minutes + delta + 60) % 60
+      } else if (this.step === 2) {
+        this.minutes = (this.minutes + delta % 60 + 60) % 60
         storage.set({ key: 'saved_m', value: '' + this.minutes })
-      } else {
-        this.seconds = (this.seconds + delta + 60) % 60
+      } else if (this.step === 3) {
+        this.seconds = (this.seconds + delta % 60 + 60) % 60
         storage.set({ key: 'saved_s', value: '' + this.seconds })
       }
+      this.syncStepView()
       this.buzz()
     },
-    startTimer() {
+    startPreset(sec) {
+      this.buzz()
+      router.push({ uri: '/pages/timer', params: { totalSec: '' + sec } })
+    },
+    startCustom() {
       let total = this.hours * 3600 + this.minutes * 60 + this.seconds
       if (total <= 0) total = 10
       this.buzz()
+      this.step = 0
       router.push({ uri: '/pages/timer', params: { totalSec: '' + total } })
     },
     openSettings() {
