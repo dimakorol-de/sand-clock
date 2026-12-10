@@ -1,36 +1,47 @@
 <template>
   <div class="page">
-    <div class="presets">
-      <div class="preset-btn" for="{{(idx, item) in presets}}" onclick="startPreset(item.sec)">
-        <text class="preset-txt">{{item.label}}</text>
-      </div>
-    </div>
+    <text class="title-txt">Своё время</text>
 
-    <div class="custom-box">
-      <div class="picker-col">
-        <div class="step-btn" ontouchstart="startRepeat('hour', 1)" ontouchend="stopRepeat" ontouchcancel="stopRepeat">
+    <div class="picker-row">
+      <div class="col">
+        <div class="step-btn" ontouchstart="startHold('h', 1)" ontouchend="stopHold" ontouchcancel="stopHold">
           <text class="step-txt">+</text>
         </div>
-        <text class="val-txt">{{pad(customHours)}}</text>
-        <div class="step-btn" ontouchstart="startRepeat('hour', -1)" ontouchend="stopRepeat" ontouchcancel="stopRepeat">
+        <text class="val-txt">{{pad(hours)}}</text>
+        <text class="unit-txt">час</text>
+        <div class="step-btn" ontouchstart="startHold('h', -1)" ontouchend="stopHold" ontouchcancel="stopHold">
           <text class="step-txt">−</text>
         </div>
       </div>
 
-      <text class="colon">:</text>
+      <text class="sep">:</text>
 
-      <div class="picker-col">
-        <div class="step-btn" ontouchstart="startRepeat('min', 1)" ontouchend="stopRepeat" ontouchcancel="stopRepeat">
+      <div class="col">
+        <div class="step-btn" ontouchstart="startHold('m', 1)" ontouchend="stopHold" ontouchcancel="stopHold">
           <text class="step-txt">+</text>
         </div>
-        <text class="val-txt">{{pad(customMinutes)}}</text>
-        <div class="step-btn" ontouchstart="startRepeat('min', -1)" ontouchend="stopRepeat" ontouchcancel="stopRepeat">
+        <text class="val-txt">{{pad(minutes)}}</text>
+        <text class="unit-txt">мин</text>
+        <div class="step-btn" ontouchstart="startHold('m', -1)" ontouchend="stopHold" ontouchcancel="stopHold">
+          <text class="step-txt">−</text>
+        </div>
+      </div>
+
+      <text class="sep">:</text>
+
+      <div class="col">
+        <div class="step-btn" ontouchstart="startHold('s', 1)" ontouchend="stopHold" ontouchcancel="stopHold">
+          <text class="step-txt">+</text>
+        </div>
+        <text class="val-txt">{{pad(seconds)}}</text>
+        <text class="unit-txt">сек</text>
+        <div class="step-btn" ontouchstart="startHold('s', -1)" ontouchend="stopHold" ontouchcancel="stopHold">
           <text class="step-txt">−</text>
         </div>
       </div>
     </div>
 
-    <div class="start-btn" style="background-color: {{sandColor}};" onclick="startCustom">
+    <div class="start-btn" style="background-color: {{sandColor}};" onclick="startTimer">
       <text class="start-txt">Старт</text>
     </div>
 
@@ -41,94 +52,19 @@
 </template>
 
 <style>
-  .page {
-    width: 212px;
-    flex-direction: column;
-    align-items: center;
-    background-color: #000000;
-    padding-top: 38px;
-    padding-bottom: 44px;
-    padding-left: 12px;
-    padding-right: 12px;
-  }
-  .presets {
-    width: 188px;
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    margin-bottom: 14px;
-  }
-  .preset-btn {
-    width: 90px;
-    height: 44px;
-    background-color: #161618;
-    border-radius: 22px;
-    justify-content: center;
-    align-items: center;
-    margin-bottom: 8px;
-  }
-  .preset-txt {
-    font-size: 17px;
-    color: #ffffff;
-  }
-  .custom-box {
-    width: 188px;
-    flex-direction: row;
-    justify-content: space-around;
-    align-items: center;
-    margin-bottom: 16px;
-  }
-  .picker-col {
-    flex-direction: column;
-    align-items: center;
-  }
-  .step-btn {
-    width: 60px;
-    height: 36px;
-    background-color: #161618;
-    border-radius: 18px;
-    justify-content: center;
-    align-items: center;
-  }
-  .step-txt {
-    font-size: 22px;
-    color: #aeaeb2;
-  }
-  .val-txt {
-    font-size: 28px;
-    color: #ffffff;
-    font-weight: bold;
-    margin-top: 6px;
-    margin-bottom: 6px;
-  }
-  .colon {
-    font-size: 26px;
-    color: #636366;
-    font-weight: bold;
-  }
-  .start-btn {
-    width: 188px;
-    height: 50px;
-    border-radius: 25px;
-    justify-content: center;
-    align-items: center;
-    margin-bottom: 12px;
-  }
-  .start-txt {
-    font-size: 20px;
-    color: #000000;
-    font-weight: bold;
-  }
-  .settings-btn {
-    width: 188px;
-    height: 40px;
-    justify-content: center;
-    align-items: center;
-  }
-  .settings-txt {
-    font-size: 16px;
-    color: #8e8e93;
-  }
+  .page { width: 212px; height: 520px; flex-direction: column; align-items: center; justify-content: center; background-color: #000000; padding-left: 10px; padding-right: 10px; }
+  .title-txt { font-size: 16px; color: #8e8e93; margin-bottom: 18px; }
+  .picker-row { width: 192px; flex-direction: row; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .col { width: 54px; flex-direction: column; align-items: center; }
+  .step-btn { width: 52px; height: 42px; background-color: #161618; border-radius: 21px; justify-content: center; align-items: center; }
+  .step-txt { font-size: 22px; color: #ffffff; }
+  .val-txt { font-size: 26px; font-weight: bold; color: #ffffff; margin-top: 8px; }
+  .unit-txt { font-size: 11px; color: #636366; margin-bottom: 8px; }
+  .sep { font-size: 22px; font-weight: bold; color: #3a3a3c; margin-bottom: 12px; }
+  .start-btn { width: 188px; height: 52px; border-radius: 26px; justify-content: center; align-items: center; margin-bottom: 12px; }
+  .start-txt { font-size: 20px; font-weight: bold; color: #000000; }
+  .settings-btn { width: 188px; height: 44px; background-color: #161618; border-radius: 22px; justify-content: center; align-items: center; }
+  .settings-txt { font-size: 16px; color: #aeaeb2; }
 </style>
 
 <script>
@@ -138,126 +74,61 @@
 
   export default {
     private: {
-      customHours: 0,
-      customMinutes: 5,
+      hours: 0,
+      minutes: 5,
+      seconds: 0,
       sandColor: '#FFB300',
       vibroEnabled: true,
-      repeatDelayTimer: null,
-      repeatIntervalTimer: null,
-      presets: [
-        { label: '1 мин', sec: 60 },
-        { label: '5 мин', sec: 300 },
-        { label: '15 мин', sec: 900 },
-        { label: '30 мин', sec: 1800 }
-      ]
+      delayTimer: null,
+      repeatTimer: null
     },
     onInit() {
       const self = this
-      storage.get({
-        key: 'custom_hours',
-        default: '0',
-        success: function(val) {
-          const parsed = parseInt(val, 10)
-          if (!isNaN(parsed) && parsed >= 0 && parsed <= 23) self.customHours = parsed
-        }
-      })
-      storage.get({
-        key: 'custom_minutes',
-        default: '5',
-        success: function(val) {
-          const parsed = parseInt(val, 10)
-          if (!isNaN(parsed) && parsed >= 0 && parsed <= 59) self.customMinutes = parsed
-        }
-      })
+      storage.get({ key: 'saved_h', default: '0', success: function(v) { const n = parseInt(v, 10); if (!isNaN(n)) self.hours = n } })
+      storage.get({ key: 'saved_m', default: '5', success: function(v) { const n = parseInt(v, 10); if (!isNaN(n)) self.minutes = n } })
+      storage.get({ key: 'saved_s', default: '0', success: function(v) { const n = parseInt(v, 10); if (!isNaN(n)) self.seconds = n } })
     },
     onShow() {
-      this.loadPrefs()
-    },
-    onHide() {
-      this.stopRepeat()
-    },
-    onDestroy() {
-      this.stopRepeat()
-    },
-    loadPrefs() {
       const self = this
-      storage.get({
-        key: 'sand_color',
-        default: '#FFB300',
-        success: function(val) {
-          if (val) self.sandColor = val
-        }
-      })
-      storage.get({
-        key: 'vibro_enabled',
-        default: '1',
-        success: function(val) {
-          self.vibroEnabled = val !== '0'
-        }
-      })
+      storage.get({ key: 'sand_color', default: '#FFB300', success: function(v) { if (v) self.sandColor = v } })
+      storage.get({ key: 'vibro_enabled', default: '1', success: function(v) { self.vibroEnabled = v !== '0' } })
     },
-    pad(n) {
-      return n < 10 ? '0' + n : '' + n
-    },
-    buzz() {
-      if (!this.vibroEnabled) return
-      try {
-        vibrator.vibrate({ mode: 'short' })
-      } catch (e) {}
-    },
-    startRepeat(type, delta) {
+    onHide() { this.stopHold() },
+    onDestroy() { this.stopHold() },
+    pad(n) { return n < 10 ? '0' + n : '' + n },
+    buzz() { if (this.vibroEnabled) try { vibrator.vibrate({ mode: 'short' }) } catch (e) {} },
+    startHold(unit, delta) {
       const self = this
-      this.stopRepeat()
-      if (type === 'hour') this.changeHour(delta)
-      else this.changeMin(delta)
-
-      this.repeatDelayTimer = setTimeout(function() {
-        self.repeatIntervalTimer = setInterval(function() {
-          if (type === 'hour') self.changeHour(delta)
-          else self.changeMin(delta * 5)
-        }, 160)
-      }, 420)
+      this.stopHold()
+      this.step(unit, delta)
+      this.delayTimer = setTimeout(function() {
+        self.repeatTimer = setInterval(function() {
+          self.step(unit, delta)
+        }, 120)
+      }, 380)
     },
-    stopRepeat() {
-      if (this.repeatDelayTimer) {
-        clearTimeout(this.repeatDelayTimer)
-        this.repeatDelayTimer = null
+    stopHold() {
+      if (this.delayTimer) { clearTimeout(this.delayTimer); this.delayTimer = null }
+      if (this.repeatTimer) { clearInterval(this.repeatTimer); this.repeatTimer = null }
+    },
+    step(unit, delta) {
+      if (unit === 'h') {
+        this.hours = (this.hours + delta + 24) % 24
+        storage.set({ key: 'saved_h', value: '' + this.hours })
+      } else if (unit === 'm') {
+        this.minutes = (this.minutes + delta + 60) % 60
+        storage.set({ key: 'saved_m', value: '' + this.minutes })
+      } else {
+        this.seconds = (this.seconds + delta + 60) % 60
+        storage.set({ key: 'saved_s', value: '' + this.seconds })
       }
-      if (this.repeatIntervalTimer) {
-        clearInterval(this.repeatIntervalTimer)
-        this.repeatIntervalTimer = null
-      }
-    },
-    changeHour(delta) {
-      let next = this.customHours + delta
-      if (next > 23) next = 0
-      if (next < 0) next = 23
-      this.customHours = next
-      storage.set({ key: 'custom_hours', value: '' + next })
       this.buzz()
     },
-    changeMin(delta) {
-      let next = (this.customMinutes + delta) % 60
-      if (next < 0) next += 60
-      this.customMinutes = next
-      storage.set({ key: 'custom_minutes', value: '' + next })
+    startTimer() {
+      let total = this.hours * 3600 + this.minutes * 60 + this.seconds
+      if (total <= 0) total = 10
       this.buzz()
-    },
-    startPreset(sec) {
-      this.buzz()
-      router.push({
-        uri: '/pages/timer',
-        params: { totalSec: '' + sec }
-      })
-    },
-    startCustom() {
-      let total = this.customHours * 3600 + this.customMinutes * 60
-      if (total <= 0) total = 60
-      this.buzz()
-      router.push({
-        uri: '/pages/timer',
-        params: { totalSec: '' + total }
-      })
+      router.push({ uri: '/pages/timer', params: { totalSec: '' + total } })
     },
     openSettings() {
       this.buzz()
